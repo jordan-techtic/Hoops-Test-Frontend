@@ -1,4 +1,5 @@
 import { useEffect, useId, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { changeTaskStatus, listTasks } from '../../api/tasksApi.js'
 import { ApiError } from '../../api/errors.js'
 import { FormField, Select } from '../forms/FormField.jsx'
@@ -182,9 +183,17 @@ export function TaskList() {
                       </span>
                     </p>
                   </div>
-                  {task.is_overdue ? (
-                    <span className="task-badge task-badge--overdue">Overdue</span>
-                  ) : null}
+                  <div className="task-item__aside">
+                    {task.is_overdue ? (
+                      <span className="task-badge task-badge--overdue">Overdue</span>
+                    ) : null}
+                    <Link
+                      to={`/tasks/${task.id}/delete`}
+                      className="btn btn--ghost task-item__delete"
+                    >
+                      Delete
+                    </Link>
+                  </div>
                 </li>
               )
             })}

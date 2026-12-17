@@ -189,6 +189,15 @@ a:hover {
   color: var(--color-text);
 }
 
+.btn--danger {
+  background: var(--color-danger);
+  color: var(--color-text-inverse);
+}
+
+.btn--danger:hover:not(:disabled) {
+  background: #b91c1c;
+}
+
 .form-card {
   margin-top: var(--space-6);
   padding: var(--space-6);
@@ -378,6 +387,69 @@ a:hover {
 .task-badge--overdue {
   background: var(--color-danger);
   color: var(--color-text-inverse);
+}
+
+.task-item__aside {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.task-item__delete {
+  font-size: var(--font-size-sm);
+  padding: var(--space-1) var(--space-3);
+}
+
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgb(15 23 42 / 0.45);
+}
+
+.dialog {
+  width: min(100%, var(--page-narrow-max-width));
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.dialog__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  line-height: var(--line-height-tight);
+}
+
+.dialog__subtitle {
+  margin: calc(-1 * var(--space-2)) 0 0;
+  font-size: var(--font-size-sm);
+  color: var(--color-text-muted);
+}
+
+.dialog__message {
+  margin: 0;
+  color: var(--color-text);
+}
+
+.dialog__status {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+
+.dialog__actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
 }
 
 @media (max-width: 640px) {
