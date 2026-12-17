@@ -1,6 +1,9 @@
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.core.validators import MaxLengthValidator, MinLengthValidator
 from django.db import models
+
+UPDATE_TITLE_MAX_LENGTH = 100
 
 
 class Task(models.Model):
@@ -24,6 +27,17 @@ class Task(models.Model):
 
     class Meta:
         ordering = ["-id"]
+
+    def clean_for_update(self) -> None:
+        errors: dict[str, str] = {}
+        if len(self.title) < 3 or len(self.title) > UPDATE_TITLE_MAX_LENGTH:
+            errors["title"] = "Invalid title length."
+        if len(self.description) > 500:
+            errors["description"] = "Description is too long."
+        if not self.status or len(self.status) > 64:
+            errors["status"] = "Invalid status."
+        if errors:
+            raise ValidationError(errors)
 
     def __str__(self) -> str:
         return self.title

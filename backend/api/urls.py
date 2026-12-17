@@ -3,7 +3,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 
 from api.views.auth_status import AuthStatusView
 from api.views.health import HealthView
-from api.views.tasks import TaskCreateView
+from api.views.tasks import TaskCreateView, TaskDetailView
 
 urlpatterns = [
     path("health/", HealthView.as_view(), name="health"),
@@ -11,4 +11,5 @@ urlpatterns = [
     path("auth/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("auth/status/", AuthStatusView.as_view(), name="auth_status"),
     path("tasks/", TaskCreateView.as_view(), name="task_create"),
+    path("tasks/<int:pk>/", TaskDetailView.as_view(), name="task_detail"),
 ]

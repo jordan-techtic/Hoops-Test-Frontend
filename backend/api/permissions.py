@@ -9,3 +9,13 @@ class CanCreateTask(BasePermission):
         if not user or not user.is_authenticated:
             return False
         return user.has_perm("api.add_task")
+
+
+class CanEditTask(BasePermission):
+    message = "User does not have permission to edit tasks."
+
+    def has_permission(self, request, view) -> bool:
+        user = request.user
+        if not user or not user.is_authenticated:
+            return False
+        return user.has_perm("api.change_task")
