@@ -3,6 +3,7 @@ import { AppLayout } from '../components/layout/AppLayout.jsx'
 import { HomePage } from '../pages/HomePage.jsx'
 import { LoginPage } from '../pages/LoginPage.jsx'
 import { NotFoundPage } from '../pages/NotFoundPage.jsx'
+import { TaskCreatePage } from '../pages/TaskCreatePage.jsx'
 import { ProtectedRoute } from './ProtectedRoute.jsx'
 
 export function AppRoutes() {
@@ -13,6 +14,7 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="app" element={<HomePage />} />
+          <Route path="tasks/create" element={<TaskCreatePage />} />
         </Route>
         <Route path="404" element={<NotFoundPage />} />
         <Route path="*" element={<Navigate to="/404" replace />} />

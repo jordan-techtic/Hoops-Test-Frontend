@@ -40,3 +40,21 @@ export function FormField({ label, htmlFor, error, hint, required, children, cla
 export function TextInput({ className = '', ...props }) {
   return <input className={`form-input ${className}`.trim()} {...props} />
 }
+
+/**
+ * @param {import('react').TextareaHTMLAttributes<HTMLTextAreaElement>} props
+ */
+export function Textarea({ className = '', ...props }) {
+  return <textarea className={`form-input form-textarea ${className}`.trim()} {...props} />
+}
+
+/**
+ * @param {import('react').SelectHTMLAttributes<HTMLSelectElement>} props
+ */
+export function Select({ className = '', children, ...props }) {
+  return (
+    <select className={`form-input form-select ${className}`.trim()} {...props}>
+      {children}
+    </select>
+  )
+}
