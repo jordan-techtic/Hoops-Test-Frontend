@@ -1,0 +1,125 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { TaskList } from './TaskList.jsx'
+import { ApiError } from '../../api/errors.js'
+
+const { listTasksMock } = vi.hoisted(() => ({
+  listTasksMock: vi.fn(),
+}))
+
+vi.mock('../../api/tasksApi.js', () => ({
+  listTasks: listTasksMock,
+}))
+
+const sampleTasks = [
+  {
+    id: 2,
+    title: 'Newer task',
+    status: 'todo',
+    due_date: '2026-12-01',
+    is_overdue: false,
+  },
+  {
+    id: 1,
+    title: 'Older overdue task',
+    status: 'in_progress',
+    due_date: '2020-01-01',
+    is_overdue: true,
+  },
+]
+
+describe('TaskList', () => {
+  beforeEach(() => {
+    listTasksMock.mockReset()
+  })
+
+  it('displays tasks returned by the API in order', async () => {
+    listTasksMock.mockResolvedValue(sampleTasks)
+
+    render(<TaskList />)
+
+    expect(await screen.findByRole('heading', { name: 'Newer task' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Older overdue task' })).toBeInTheDocument()
+    const items = screen.getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[0]).toHaveTextContent('Newer task')
+    expect(items[1]).toHaveTextContent('Older overdue task')
+    expect(listTasksMock).toHaveBeenCalledWith({})
+  })
+
+  it('marks overdue tasks', async () => {
+    listTasksMock.mockResolvedValue(sampleTasks)
+
+    render(<TaskList />)
+
+    await screen.findByRole('heading', { name: 'Older overdue task' })
+    expect(screen.getByText('Overdue')).toBeInTheDocument()
+    const overdueItem = screen.getByRole('heading', { name: 'Older overdue task' }).closest('li')
+    expect(overdueItem).toHaveClass('task-item--overdue')
+  })
+
+  it('shows a message when no tasks are available', async () => {
+    listTasksMock.mockRejectedValue(new ApiError(404, 'No tasks available.', undefined, {}))
+
+    render(<TaskList />)
+
+    expect(await screen.findByText('No tasks available.')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+  })
+
+  it('shows loading state while fetching', () => {
+    listTasksMock.mockReturnValue(new Promise(() => {}))
+
+    render(<TaskList />)
+
+    expect(screen.getByText('Loading tasks…')).toBeInTheDocument()
+  })
+
+  it('shows an error when the request fails', async () => {
+    listTasksMock.mockRejectedValue(
+      new ApiError(401, 'Authentication credentials were not provided.', 'not_authenticated'),
+    )
+
+    render(<TaskList />)
+
+    expect(
+      await screen.findByText('Authentication credentials were not provided.'),
+    ).toBeInTheDocument()
+  })
+
+  it('filters tasks by status', async () => {
+    const user = userEvent.setup()
+    listTasksMock
+      .mockResolvedValueOnce(sampleTasks)
+      .mockResolvedValueOnce([
+        {
+          id: 3,
+          title: 'Done item',
+          status: 'done',
+          due_date: null,
+          is_overdue: false,
+        },
+      ])
+
+    render(<TaskList />)
+
+    await screen.findByRole('heading', { name: 'Newer task' })
+
+    await user.selectOptions(screen.getByLabelText(/filter by status/i), 'done')
+
+    await waitFor(() => {
+      expect(listTasksMock).toHaveBeenLastCalledWith({ status: 'done' })
+    })
+    expect(await screen.findByRole('heading', { name: 'Done item' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Newer task' })).not.toBeInTheDocument()
+  })
+
+  it('shows validation error for an invalid status filter response', async () => {
+    listTasksMock.mockRejectedValue(new ApiError(400, 'Invalid status filter.', 'invalid_status'))
+
+    render(<TaskList />)
+
+    expect(await screen.findByText('Invalid status filter.')).toBeInTheDocument()
+  })
+})

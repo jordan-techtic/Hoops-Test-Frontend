@@ -5,6 +5,7 @@ import { LoginPage } from '../pages/LoginPage.jsx'
 import { NotFoundPage } from '../pages/NotFoundPage.jsx'
 import { TaskCreatePage } from '../pages/TaskCreatePage.jsx'
 import { TaskEditPage } from '../pages/TaskEditPage.jsx'
+import { TaskListPage } from '../pages/TaskListPage.jsx'
 import { ProtectedRoute } from './ProtectedRoute.jsx'
 
 export function AppRoutes() {
@@ -15,6 +16,7 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
         <Route element={<ProtectedRoute />}>
           <Route path="app" element={<HomePage />} />
+          <Route path="tasks" element={<TaskListPage />} />
           <Route path="tasks/create" element={<TaskCreatePage />} />
           <Route path="tasks/edit/:id" element={<TaskEditPage />} />
         </Route>
