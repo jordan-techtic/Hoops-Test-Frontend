@@ -8,6 +8,7 @@ from api.models import Task
 
 INVALID_INPUT_MESSAGE = "Invalid input data."
 EDIT_FORBIDDEN_MESSAGE = "User does not have permission to edit tasks."
+DELETE_FORBIDDEN_MESSAGE = "User does not have permission to delete tasks."
 
 
 @pytest.fixture
@@ -45,6 +46,29 @@ def user_with_edit_permission(user):
 
 @pytest.fixture
 def edit_client(api_client, user_with_edit_permission):
+    token_response = api_client.post(
+        "/api/auth/token/",
+        {"username": "detailuser", "password": "test-password-123"},
+        format="json",
+    )
+    access = token_response.json()["access"]
+    api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+    return api_client
+
+
+@pytest.fixture
+def user_with_delete_permission(user):
+    content_type = ContentType.objects.get_for_model(Task)
+    permission = Permission.objects.get(
+        codename="delete_task",
+        content_type=content_type,
+    )
+    user.user_permissions.add(permission)
+    return user
+
+
+@pytest.fixture
+def delete_client(api_client, user_with_delete_permission):
     token_response = api_client.post(
         "/api/auth/token/",
         {"username": "detailuser", "password": "test-password-123"},
@@ -200,3 +224,37 @@ def test_patch_task_rejects_missing_field(edit_client, task):
 
     assert response.status_code == status.HTTP_400_BAD_REQUEST
     assert response.json()["detail"] == INVALID_INPUT_MESSAGE
+
+
+@pytest.mark.django_db
+def test_delete_task_success(delete_client, task):
+    task_id = task.pk
+    response = delete_client.delete(task_detail_url(task_id))
+
+    assert response.status_code == status.HTTP_204_NO_CONTENT
+    assert response.content == b""
+    assert not Task.objects.filter(pk=task_id).exists()
+
+
+@pytest.mark.django_db
+def test_delete_task_not_found(delete_client):
+    response = delete_client.delete(task_detail_url(99999))
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
+def test_delete_task_requires_delete_permission(authenticated_client, task):
+    response = authenticated_client.delete(task_detail_url(task.pk))
+
+    assert response.status_code == status.HTTP_403_FORBIDDEN
+    assert response.json()["detail"] == DELETE_FORBIDDEN_MESSAGE
+    assert Task.objects.filter(pk=task.pk).exists()
+
+
+@pytest.mark.django_db
+def test_delete_task_requires_authentication(api_client, task):
+    response = api_client.delete(task_detail_url(task.pk))
+
+    assert response.status_code == status.HTTP_401_UNAUTHORIZED
+    assert Task.objects.filter(pk=task.pk).exists()

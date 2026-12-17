@@ -1,12 +1,12 @@
 from rest_framework import status
-from rest_framework.generics import ListCreateAPIView, RetrieveUpdateAPIView
+from rest_framework.generics import ListCreateAPIView, RetrieveUpdateDestroyAPIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from api.exceptions import InvalidTaskInput, InvalidTaskStatus, InvalidTaskStatusChange
 from api.models import Task
-from api.permissions import CanChangeTaskStatus, CanCreateTask, CanEditTask
+from api.permissions import CanChangeTaskStatus, CanCreateTask, CanDeleteTask, CanEditTask
 from api.serializers.task import (
     TaskCreateSerializer,
     TaskListSerializer,
@@ -63,15 +63,17 @@ class TaskListCreateView(ListCreateAPIView):
         return Response(output.data, status=status.HTTP_201_CREATED)
 
 
-class TaskDetailView(RetrieveUpdateAPIView):
+class TaskDetailView(RetrieveUpdateDestroyAPIView):
     queryset = Task.objects.all()
-    http_method_names = ["get", "patch", "head", "options"]
+    http_method_names = ["get", "patch", "delete", "head", "options"]
 
     def get_permissions(self):
         if self.request.method == "PATCH":
             if _is_status_only_patch(self.request):
                 return [CanChangeTaskStatus()]
             return [CanEditTask()]
+        if self.request.method == "DELETE":
+            return [CanDeleteTask()]
         return [IsAuthenticated()]
 
     def get_serializer_class(self):
