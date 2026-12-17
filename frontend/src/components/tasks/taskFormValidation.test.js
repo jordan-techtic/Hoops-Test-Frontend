@@ -2,11 +2,20 @@ import { describe, expect, it } from 'vitest'
 import {
   TITLE_MAX_LENGTH,
   TITLE_MIN_LENGTH,
+  getNextTaskStatus,
   validateTaskDescription,
   validateTaskDueDate,
   validateTaskStatus,
   validateTaskTitle,
 } from './taskFormValidation.js'
+
+describe('getNextTaskStatus', () => {
+  it('cycles todo → in_progress → done → todo', () => {
+    expect(getNextTaskStatus('todo')).toBe('in_progress')
+    expect(getNextTaskStatus('in_progress')).toBe('done')
+    expect(getNextTaskStatus('done')).toBe('todo')
+  })
+})
 
 describe('validateTaskTitle', () => {
   it('requires a title', () => {

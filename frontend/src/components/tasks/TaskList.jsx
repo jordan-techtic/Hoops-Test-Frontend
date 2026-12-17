@@ -1,8 +1,8 @@
 import { useEffect, useId, useState } from 'react'
-import { listTasks } from '../../api/tasksApi.js'
+import { changeTaskStatus, listTasks } from '../../api/tasksApi.js'
 import { ApiError } from '../../api/errors.js'
 import { FormField, Select } from '../forms/FormField.jsx'
-import { TASK_STATUS_OPTIONS } from './taskFormValidation.js'
+import { getNextTaskStatus, TASK_STATUS_OPTIONS } from './taskFormValidation.js'
 
 const ALL_STATUSES_VALUE = ''
 
@@ -41,6 +41,8 @@ export function TaskList() {
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState(/** @type {string | null} */ (null))
   const [emptyMessage, setEmptyMessage] = useState(/** @type {string | null} */ (null))
+  const [statusChangeError, setStatusChangeError] = useState(/** @type {string | null} */ (null))
+  const [updatingTaskId, setUpdatingTaskId] = useState(/** @type {number | null} */ (null))
 
   useEffect(() => {
     let cancelled = false
@@ -85,6 +87,29 @@ export function TaskList() {
     }
   }, [statusFilter])
 
+  /**
+   * @param {{ id: number, status: string }} task
+   */
+  async function handleStatusClick(task) {
+    const nextStatus = getNextTaskStatus(task.status)
+    setStatusChangeError(null)
+    setUpdatingTaskId(task.id)
+    try {
+      await changeTaskStatus(task.id, nextStatus)
+      setTasks((current) =>
+        current.map((item) => (item.id === task.id ? { ...item, status: nextStatus } : item)),
+      )
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setStatusChangeError(err.detail)
+      } else {
+        setStatusChangeError('Unable to update task status. Please try again.')
+      }
+    } finally {
+      setUpdatingTaskId(null)
+    }
+  }
+
   return (
     <div className="task-list">
       <div className="task-list__toolbar">
@@ -118,27 +143,52 @@ export function TaskList() {
           {emptyMessage}
         </p>
       ) : (
-        <ul className="task-list__items">
-          {tasks.map((task) => (
-            <li
-              key={task.id}
-              className={`task-item${task.is_overdue ? ' task-item--overdue' : ''}`}
-            >
-              <div className="task-item__main">
-                <h2 className="task-item__title">{task.title}</h2>
-                <p className="task-item__meta">
-                  <span className="task-item__status">{statusLabel(task.status)}</span>
-                  <span className="task-item__due" aria-label={`Due date: ${formatDueDate(task.due_date)}`}>
-                    {formatDueDate(task.due_date)}
-                  </span>
-                </p>
-              </div>
-              {task.is_overdue ? (
-                <span className="task-badge task-badge--overdue">Overdue</span>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+        <>
+          {statusChangeError ? (
+            <p className="form-banner form-banner--error" role="alert">
+              {statusChangeError}
+            </p>
+          ) : null}
+          <ul className="task-list__items">
+            {tasks.map((task) => {
+              const label = statusLabel(task.status)
+              const nextStatus = getNextTaskStatus(task.status)
+              const nextLabel = statusLabel(nextStatus)
+              const isUpdating = updatingTaskId === task.id
+
+              return (
+                <li
+                  key={task.id}
+                  className={`task-item${task.is_overdue ? ' task-item--overdue' : ''}`}
+                >
+                  <div className="task-item__main">
+                    <h2 className="task-item__title">{task.title}</h2>
+                    <p className="task-item__meta">
+                      <button
+                        type="button"
+                        className="task-item__status-button"
+                        onClick={() => handleStatusClick(task)}
+                        disabled={isUpdating}
+                        aria-label={`Status: ${label}. Activate to change to ${nextLabel}.`}
+                      >
+                        {label}
+                      </button>
+                      <span
+                        className="task-item__due"
+                        aria-label={`Due date: ${formatDueDate(task.due_date)}`}
+                      >
+                        {formatDueDate(task.due_date)}
+                      </span>
+                    </p>
+                  </div>
+                  {task.is_overdue ? (
+                    <span className="task-badge task-badge--overdue">Overdue</span>
+                  ) : null}
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </div>
   )

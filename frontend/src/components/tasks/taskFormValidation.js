@@ -10,6 +10,19 @@ export const TASK_STATUS_OPTIONS = [
 ]
 
 /**
+ * Next status in the workflow cycle: todo → in_progress → done → todo.
+ *
+ * @param {string} currentStatus
+ * @returns {string}
+ */
+export function getNextTaskStatus(currentStatus) {
+  const index = TASK_STATUS_OPTIONS.findIndex((option) => option.value === currentStatus)
+  const safeIndex = index === -1 ? 0 : index
+  const nextIndex = (safeIndex + 1) % TASK_STATUS_OPTIONS.length
+  return TASK_STATUS_OPTIONS[nextIndex].value
+}
+
+/**
  * @param {unknown} value
  * @returns {true | string}
  */

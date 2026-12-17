@@ -33,6 +33,16 @@ export function updateTask(id, body) {
   return apiPatch(API_PATHS.tasks.detail(id), body)
 }
 
+/**
+ * Advance task status via status-only PATCH ({ status }).
+ *
+ * @param {number | string} id
+ * @param {string} status
+ */
+export function changeTaskStatus(id, status) {
+  return apiPatch(API_PATHS.tasks.detail(id), { status })
+}
+
 export function deleteTask(id) {
   return apiDelete(API_PATHS.tasks.detail(id))
 }

@@ -333,8 +333,28 @@ a:hover {
   color: var(--color-text-muted);
 }
 
-.task-item__status {
+.task-item__status-button {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
   font-weight: var(--font-weight-medium);
+  color: var(--color-primary);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.15em;
+  border-radius: var(--radius-sm);
+}
+
+.task-item__status-button:hover:not(:disabled) {
+  color: var(--color-primary-hover);
+}
+
+.task-item__status-button:disabled {
+  cursor: wait;
+  opacity: 0.6;
 }
 
 .task-badge {

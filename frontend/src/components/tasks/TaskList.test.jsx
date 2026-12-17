@@ -4,12 +4,14 @@ import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { TaskList } from './TaskList.jsx'
 import { ApiError } from '../../api/errors.js'
 
-const { listTasksMock } = vi.hoisted(() => ({
+const { listTasksMock, changeTaskStatusMock } = vi.hoisted(() => ({
   listTasksMock: vi.fn(),
+  changeTaskStatusMock: vi.fn(),
 }))
 
 vi.mock('../../api/tasksApi.js', () => ({
   listTasks: listTasksMock,
+  changeTaskStatus: changeTaskStatusMock,
 }))
 
 const sampleTasks = [
@@ -32,6 +34,7 @@ const sampleTasks = [
 describe('TaskList', () => {
   beforeEach(() => {
     listTasksMock.mockReset()
+    changeTaskStatusMock.mockReset()
   })
 
   it('displays tasks returned by the API in order', async () => {
@@ -121,5 +124,45 @@ describe('TaskList', () => {
     render(<TaskList />)
 
     expect(await screen.findByText('Invalid status filter.')).toBeInTheDocument()
+  })
+
+  it('advances task status when the status control is clicked', async () => {
+    const user = userEvent.setup()
+    listTasksMock.mockResolvedValue(sampleTasks)
+    changeTaskStatusMock.mockResolvedValue({
+      success: true,
+      message: 'Task status updated successfully.',
+    })
+
+    render(<TaskList />)
+
+    const newerItem = (await screen.findByRole('heading', { name: 'Newer task' })).closest('li')
+    const statusButton = newerItem.querySelector('.task-item__status-button')
+    expect(statusButton).toHaveTextContent('To do')
+
+    await user.click(statusButton)
+
+    await waitFor(() => {
+      expect(changeTaskStatusMock).toHaveBeenCalledWith(2, 'in_progress')
+    })
+    expect(statusButton).toHaveTextContent('In progress')
+  })
+
+  it('shows an error when status change fails', async () => {
+    const user = userEvent.setup()
+    listTasksMock.mockResolvedValue(sampleTasks)
+    changeTaskStatusMock.mockRejectedValue(
+      new ApiError(403, 'User does not have permission to change task status.', 'permission_denied'),
+    )
+
+    render(<TaskList />)
+
+    const newerItem = (await screen.findByRole('heading', { name: 'Newer task' })).closest('li')
+    await user.click(newerItem.querySelector('.task-item__status-button'))
+
+    expect(
+      await screen.findByText('User does not have permission to change task status.'),
+    ).toBeInTheDocument()
+    expect(newerItem.querySelector('.task-item__status-button')).toHaveTextContent('To do')
   })
 })
