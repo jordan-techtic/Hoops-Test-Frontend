@@ -135,6 +135,17 @@ def test_get_task_not_found(authenticated_client):
 
 
 @pytest.mark.django_db
+def test_patch_task_not_found(edit_client):
+    response = edit_client.patch(
+        task_detail_url(99999),
+        _valid_update_payload(),
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
 def test_patch_task_success(edit_client, task):
     response = edit_client.patch(
         task_detail_url(task.pk),
@@ -200,6 +211,7 @@ def test_patch_task_requires_edit_permission(authenticated_client, task):
     [
         {"title": "ab"},
         {"title": "x" * 101},
+        {"description": "x" * 501},
         {"status": ""},
         {"due_date": "not-a-date"},
     ],
@@ -216,9 +228,10 @@ def test_patch_task_rejects_invalid_input(edit_client, task, payload_override):
 
 
 @pytest.mark.django_db
-def test_patch_task_rejects_missing_field(edit_client, task):
+@pytest.mark.parametrize("missing_field", ["title", "description", "status", "due_date"])
+def test_patch_task_rejects_missing_field(edit_client, task, missing_field):
     payload = _valid_update_payload()
-    del payload["title"]
+    del payload[missing_field]
 
     response = edit_client.patch(task_detail_url(task.pk), payload, format="json")
 

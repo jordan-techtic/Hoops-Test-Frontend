@@ -1,4 +1,16 @@
+import logging
+
 import pytest
+
+logger = logging.getLogger("api.tests")
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    if report.when == "call" and report.failed:
+        logger.error("Test failed: %s\n%s", item.nodeid, report.longreprtext)
 
 
 @pytest.fixture(autouse=True)

@@ -154,6 +154,17 @@ def test_change_task_status_reflected_in_task_list(status_change_client, task):
 
 
 @pytest.mark.django_db
+def test_change_task_status_not_found(status_change_client):
+    response = status_change_client.patch(
+        task_detail_url(99999),
+        {"status": "in_progress"},
+        format="json",
+    )
+
+    assert response.status_code == status.HTTP_404_NOT_FOUND
+
+
+@pytest.mark.django_db
 def test_change_task_status_requires_authentication(api_client, task):
     response = api_client.patch(
         task_detail_url(task.pk),

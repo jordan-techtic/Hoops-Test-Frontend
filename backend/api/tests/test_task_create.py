@@ -115,6 +115,7 @@ def test_create_task_requires_create_permission(api_client, user):
     "payload_override",
     [
         {"title": "ab"},
+        {"title": ""},
         {"title": "x" * 121},
     ],
 )

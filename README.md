@@ -71,9 +71,25 @@ python manage.py runserver
 # Lint
 ruff check .
 
-# Tests
+# Tests (full suite)
 pytest
+
+# Task management API tests only
+pytest api/tests/test_task_create.py api/tests/test_task_detail.py api/tests/test_task_list.py api/tests/test_task_status.py -v
 ```
+
+### Automated tests
+
+Tests use [pytest](https://docs.pytest.org/) and [pytest-django](https://pytest-django.readthedocs.io/) against Django REST Framework. Task management coverage lives under `backend/api/tests/`:
+
+| Module | Endpoints / behaviour |
+| --- | --- |
+| `test_task_create.py` | `POST /api/tasks/` — success, validation, auth, permissions |
+| `test_task_list.py` | `GET /api/tasks/` — sorting, status filter, overdue flag, empty list |
+| `test_task_detail.py` | `GET/PATCH/DELETE /api/tasks/<id>/` — view, edit, delete, errors |
+| `test_task_status.py` | Status-only `PATCH` — workflow transitions, validation, permissions |
+
+Successful and error paths assert documented HTTP status codes and response bodies. When a test fails, pytest prints a short traceback (`--tb=short`) and logs an `ERROR` line to the console via the `api.tests` logger (node id and failure details) to simplify CI and local debugging.
 
 ## Production
 

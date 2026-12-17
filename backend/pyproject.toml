@@ -11,3 +11,7 @@ per-file-ignores = {"api/migrations/*.py" = ["E501"]}
 DJANGO_SETTINGS_MODULE = "config.settings"
 python_files = ["test_*.py"]
 pythonpath = ["."]
+addopts = "-ra --tb=short"
+log_cli = true
+log_cli_level = "ERROR"
+log_cli_format = "%(asctime)s %(levelname)s [%(name)s] %(message)s"
