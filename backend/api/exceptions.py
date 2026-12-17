@@ -6,6 +6,7 @@ from rest_framework.views import exception_handler
 TITLE_VALIDATION_MESSAGE = "Title is required or invalid length."
 INVALID_INPUT_MESSAGE = "Invalid input data."
 INVALID_STATUS_MESSAGE = "Invalid status filter."
+INVALID_TASK_STATUS_CHANGE_MESSAGE = "Invalid status."
 
 
 class InvalidTaskTitle(APIException):
@@ -24,6 +25,12 @@ class InvalidTaskStatus(APIException):
     status_code = status.HTTP_400_BAD_REQUEST
     default_detail = INVALID_STATUS_MESSAGE
     default_code = "invalid_status"
+
+
+class InvalidTaskStatusChange(APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = INVALID_TASK_STATUS_CHANGE_MESSAGE
+    default_code = "invalid_task_status"
 
 
 def _error_code(exc: APIException) -> str:

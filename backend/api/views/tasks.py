@@ -4,17 +4,25 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
-from api.exceptions import InvalidTaskInput, InvalidTaskStatus
+from api.exceptions import InvalidTaskInput, InvalidTaskStatus, InvalidTaskStatusChange
 from api.models import Task
-from api.permissions import CanCreateTask, CanEditTask
+from api.permissions import CanChangeTaskStatus, CanCreateTask, CanEditTask
 from api.serializers.task import (
     TaskCreateSerializer,
     TaskListSerializer,
     TaskSerializer,
     TaskUpdateSerializer,
 )
+from api.task_status import is_valid_task_status, next_task_status
 
 NO_TASKS_MESSAGE = "No tasks available."
+STATUS_CHANGE_SUCCESS_MESSAGE = "Task status updated successfully."
+
+
+def _is_status_only_patch(request: Request) -> bool:
+    if not isinstance(request.data, dict):
+        return False
+    return set(request.data.keys()) == {"status"}
 
 
 class TaskListCreateView(ListCreateAPIView):
@@ -61,6 +69,8 @@ class TaskDetailView(RetrieveUpdateAPIView):
 
     def get_permissions(self):
         if self.request.method == "PATCH":
+            if _is_status_only_patch(self.request):
+                return [CanChangeTaskStatus()]
             return [CanEditTask()]
         return [IsAuthenticated()]
 
@@ -71,8 +81,27 @@ class TaskDetailView(RetrieveUpdateAPIView):
 
     def update(self, request: Request, *args, **kwargs) -> Response:
         instance = self.get_object()
+        if _is_status_only_patch(request):
+            return self._change_task_status(instance, request)
+
         serializer = self.get_serializer(instance, data=request.data, partial=False)
         if not serializer.is_valid():
             raise InvalidTaskInput()
         task = serializer.save()
         return Response(TaskSerializer(task).data, status=status.HTTP_200_OK)
+
+    def _change_task_status(self, task: Task, request: Request) -> Response:
+        requested_status = request.data.get("status", "")
+        if not isinstance(requested_status, str) or not is_valid_task_status(requested_status):
+            raise InvalidTaskStatusChange()
+
+        expected_status = next_task_status(task.status)
+        if expected_status is None or requested_status != expected_status:
+            raise InvalidTaskStatusChange()
+
+        task.status = expected_status
+        task.save(update_fields=["status"])
+        return Response(
+            {"success": True, "message": STATUS_CHANGE_SUCCESS_MESSAGE},
+            status=status.HTTP_200_OK,
+        )
