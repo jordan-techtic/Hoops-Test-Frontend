@@ -1,3 +1,4 @@
+from django.utils import timezone
 from rest_framework import serializers
 
 from api.exceptions import InvalidTaskInput, InvalidTaskTitle
@@ -23,6 +24,20 @@ class TaskCreateSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         validated_data["owner"] = self.context["request"].user
         return super().create(validated_data)
+
+
+class TaskListSerializer(serializers.ModelSerializer):
+    due_date = serializers.DateField(format="%Y-%m-%d", required=False, allow_null=True)
+    is_overdue = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Task
+        fields = ("id", "title", "status", "due_date", "is_overdue")
+
+    def get_is_overdue(self, obj: Task) -> bool:
+        if obj.due_date is None:
+            return False
+        return obj.due_date < timezone.now().date()
 
 
 class TaskSerializer(serializers.ModelSerializer):

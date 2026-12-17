@@ -24,9 +24,10 @@ class Task(models.Model):
     )
     status = models.CharField(max_length=64)
     due_date = models.DateField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ["-id"]
+        ordering = ["-created_at"]
 
     def clean_for_update(self) -> None:
         errors: dict[str, str] = {}
