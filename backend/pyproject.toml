@@ -5,6 +5,7 @@ src = ["api", "config"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
+per-file-ignores = {"api/migrations/*.py" = ["E501"]}
 
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings"

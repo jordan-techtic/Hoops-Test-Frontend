@@ -3,6 +3,14 @@ from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 from rest_framework.views import exception_handler
 
+TITLE_VALIDATION_MESSAGE = "Title is required or invalid length."
+
+
+class InvalidTaskTitle(APIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_detail = TITLE_VALIDATION_MESSAGE
+    default_code = "invalid_title"
+
 
 def _error_code(exc: APIException) -> str:
     code = getattr(exc, "default_code", None)
