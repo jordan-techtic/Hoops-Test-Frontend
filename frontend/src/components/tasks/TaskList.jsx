@@ -36,7 +36,10 @@ function formatDueDate(dueDate) {
   })
 }
 
-export function TaskList() {
+/**
+ * @param {{ refreshKey?: number }} [props]
+ */
+export function TaskList({ refreshKey = 0 }) {
   const filterId = useId()
   const [statusFilter, setStatusFilter] = useState(ALL_STATUSES_VALUE)
   const [tasks, setTasks] = useState(/** @type {object[]} */ ([]))
@@ -87,7 +90,7 @@ export function TaskList() {
     return () => {
       cancelled = true
     }
-  }, [statusFilter])
+  }, [statusFilter, refreshKey])
 
   /**
    * @param {{ id: number, status: string }} task

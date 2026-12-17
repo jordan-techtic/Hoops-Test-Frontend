@@ -282,6 +282,19 @@ a:hover {
   font-size: var(--font-size-sm);
 }
 
+.task-create-panel {
+  margin-top: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.task-create-panel__title {
+  margin: 0;
+  font-size: var(--font-size-xl);
+  font-weight: var(--font-weight-semibold);
+}
+
 .task-list {
   margin-top: var(--space-6);
   display: flex;
