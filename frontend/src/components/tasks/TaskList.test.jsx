@@ -67,7 +67,23 @@ describe('TaskList', () => {
 
     render(<TaskList />)
 
-    expect(await screen.findByText('No tasks available.')).toBeInTheDocument()
+    expect(await screen.findByText('No tasks found')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
+  })
+
+  it('shows no tasks found when the status filter returns no matches', async () => {
+    const user = userEvent.setup()
+    listTasksMock
+      .mockResolvedValueOnce(sampleTasks)
+      .mockRejectedValueOnce(new ApiError(404, 'No tasks available.', undefined, {}))
+
+    render(<TaskList />)
+
+    await screen.findByRole('heading', { name: 'Newer task' })
+
+    await user.selectOptions(screen.getByLabelText(/filter by status/i), 'done')
+
+    expect(await screen.findByText('No tasks found')).toBeInTheDocument()
     expect(screen.queryByRole('listitem')).not.toBeInTheDocument()
   })
 

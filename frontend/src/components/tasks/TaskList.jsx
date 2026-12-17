@@ -5,6 +5,7 @@ import { FormField, Select } from '../forms/FormField.jsx'
 import { getNextTaskStatus, TASK_STATUS_OPTIONS } from './taskFormValidation.js'
 
 const ALL_STATUSES_VALUE = ''
+export const EMPTY_TASKS_MESSAGE = 'No tasks found'
 
 /**
  * @param {string} status
@@ -64,7 +65,7 @@ export function TaskList() {
         }
         if (err instanceof ApiError && err.status === 404) {
           setTasks([])
-          setEmptyMessage(err.detail || 'No tasks available.')
+          setEmptyMessage(EMPTY_TASKS_MESSAGE)
           return
         }
         if (err instanceof ApiError) {

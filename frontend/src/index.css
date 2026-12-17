@@ -110,6 +110,14 @@ a:hover {
   color: var(--color-text-muted);
 }
 
+.page__header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
 .page__header h1 {
   margin: 0 0 var(--space-3);
   font-size: var(--font-size-2xl);
