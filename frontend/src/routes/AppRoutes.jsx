@@ -1,0 +1,22 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { AppLayout } from '../components/layout/AppLayout.jsx'
+import { HomePage } from '../pages/HomePage.jsx'
+import { LoginPage } from '../pages/LoginPage.jsx'
+import { NotFoundPage } from '../pages/NotFoundPage.jsx'
+import { ProtectedRoute } from './ProtectedRoute.jsx'
+
+export function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<AppLayout />}>
+        <Route index element={<HomePage />} />
+        <Route path="login" element={<LoginPage />} />
+        <Route element={<ProtectedRoute />}>
+          <Route path="app" element={<HomePage />} />
+        </Route>
+        <Route path="404" element={<NotFoundPage />} />
+        <Route path="*" element={<Navigate to="/404" replace />} />
+      </Route>
+    </Routes>
+  )
+}
