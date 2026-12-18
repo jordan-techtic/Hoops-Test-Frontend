@@ -4,6 +4,7 @@ import { AppLayout } from '../layouts/AppLayout'
 import { AppHomePage } from '../pages/AppHomePage'
 import { HomePage } from '../pages/HomePage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
 
 export const router = createBrowserRouter([
@@ -23,5 +24,13 @@ export const router = createBrowserRouter([
       },
       { path: '*', element: <NotFoundPage /> },
     ],
+  },
+  {
+    path: '/my-profile',
+    element: (
+      <RequireAuth>
+        <MyProfilePage />
+      </RequireAuth>
+    ),
   },
 ])

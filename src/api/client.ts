@@ -82,6 +82,42 @@ async function performFetch(path: string, options: RequestOptions, accessToken: 
   })
 }
 
+export async function apiBinaryRequest(pathOrUrl: string, options: RequestOptions = {}): Promise<Blob> {
+  if (isDesignPreview()) {
+    previewApiUnavailable(pathOrUrl, options.method ?? 'GET')
+  }
+
+  const authRequired = options.auth ?? true
+  let accessToken = authRequired ? readAccessToken() : null
+  const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${getApiRoot()}${pathOrUrl}`
+
+  let response = await fetch(url, {
+    method: options.method ?? 'GET',
+    credentials: 'include',
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+    signal: options.signal,
+  })
+
+  if (response.status === 401 && authRequired && readRefreshToken()) {
+    const newAccess = await enqueueRefresh()
+    if (newAccess) {
+      accessToken = newAccess
+      response = await fetch(url, {
+        method: options.method ?? 'GET',
+        credentials: 'include',
+        headers: { Authorization: `Bearer ${accessToken}` },
+        signal: options.signal,
+      })
+    }
+  }
+
+  if (!response.ok) {
+    throw await parseApiError(response)
+  }
+
+  return response.blob()
+}
+
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (isDesignPreview()) {
     const preview = resolvePreviewJson<T>(path, options)
