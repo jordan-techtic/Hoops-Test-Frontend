@@ -64,6 +64,18 @@ export function ProfileWorkspaceHeader({
           </svg>
           Calendar
         </NavLink>
+        <NavLink className="profile-workspace__nav-link" to="/manage-users">
+          <svg className="profile-workspace__nav-icon" aria-hidden viewBox="0 0 20 20" fill="none">
+            <path
+              d="M13.333 17.5v-1.667A3.333 3.333 0 0 0 10 12.5H5a3.333 3.333 0 0 0-3.333 3.333V17.5M13.333 7.5a3.333 3.333 0 1 0 0-6.666 3.333 3.333 0 0 0 0 6.666ZM17.5 17.5v-1.667a3.333 3.333 0 0 0-2.5-3.226M12.5 2.84a3.333 3.333 0 0 1 0 6.487"
+              stroke="currentColor"
+              strokeWidth="1.35"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          Manage users
+        </NavLink>
       </nav>
       <div className="profile-workspace__account" ref={menuRef}>
         <button
@@ -119,6 +131,16 @@ function AccountMenu({ id, onSignOut, onClose }: AccountMenuProps) {
           onClick={onClose}
         >
           My profile
+        </NavLink>
+      </li>
+      <li role="none">
+        <NavLink
+          className="profile-workspace__menu-item"
+          role="menuitem"
+          to="/manage-users"
+          onClick={onClose}
+        >
+          Manage users
         </NavLink>
       </li>
       <li role="none">

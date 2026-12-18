@@ -61,3 +61,40 @@ export type PasswordChangeResponse = {
 export type PasswordLastUpdatedResponse = {
   last_changed_at: string | null
 }
+
+export type ManageUserStatus = 'active' | 'inactive'
+
+export type ManageUserRow = {
+  id: number
+  first_name: string
+  last_name: string
+  email: string
+  role: string
+  status: ManageUserStatus
+  last_active_at: string | null
+}
+
+export type ManageUsersFilterOptions = {
+  roles: string[]
+  statuses: ManageUserStatus[]
+}
+
+export type ManageUsersListResponse = {
+  results: ManageUserRow[]
+  total: number
+  page: number
+  page_size: number
+  filter_options: ManageUsersFilterOptions
+}
+
+export type UserInvitationResponse = {
+  id: number
+  email: string
+  access: string
+  status: string
+}
+
+export type UserStatusChangeResponse = {
+  id: number
+  status: ManageUserStatus
+}
