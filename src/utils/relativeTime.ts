@@ -54,3 +54,46 @@ export function formatProfileLastUpdated(
   }
   return `Profile updated ${formatRelativePast(updatedAt, now)}.`
 }
+
+const WEEK = 7 * DAY
+
+export function formatUserLastActive(
+  lastActiveAt: string | null,
+  now: Date = new Date(),
+): string {
+  if (!lastActiveAt) {
+    return '—'
+  }
+
+  const then = new Date(lastActiveAt)
+  if (Number.isNaN(then.getTime())) {
+    return '—'
+  }
+
+  const diffMs = now.getTime() - then.getTime()
+  if (diffMs < MINUTE) {
+    return 'Just now'
+  }
+  if (diffMs < HOUR) {
+    const mins = Math.floor(diffMs / MINUTE)
+    return `${mins} min${mins === 1 ? '' : 's'} ago`
+  }
+  if (diffMs < DAY) {
+    const hours = Math.floor(diffMs / HOUR)
+    return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  }
+  if (diffMs < WEEK) {
+    const days = Math.floor(diffMs / DAY)
+    return `${days} day${days === 1 ? '' : 's'} ago`
+  }
+  if (diffMs < MONTH) {
+    const weeks = Math.floor(diffMs / WEEK)
+    return `${weeks} week${weeks === 1 ? '' : 's'} ago`
+  }
+  if (diffMs < YEAR) {
+    const months = Math.floor(diffMs / MONTH)
+    return `${months} month${months === 1 ? '' : 's'} ago`
+  }
+  const years = Math.floor(diffMs / YEAR)
+  return `${years} year${years === 1 ? '' : 's'} ago`
+}

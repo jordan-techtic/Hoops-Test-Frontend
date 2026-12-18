@@ -1,11 +1,14 @@
 import { ApiError } from './errors'
 import {
   applyPreviewProfilePatch,
+  getPreviewManageUsersList,
   getPreviewPasswordLastUpdated,
   getPreviewProfile,
   previewAuthStatus,
+  previewManageUserStatusPatch,
   previewPasswordChangeSuccess,
   previewRefresh,
+  previewSubmitInvitation,
   previewTokens,
 } from './previewData'
 import type { ProfilePatchBody } from './types'
@@ -104,7 +107,99 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
     return handlePreviewPasswordChange(options.body) as T
   }
 
+  if (normalized.startsWith('/manage-users/users/') && method === 'GET') {
+    return handlePreviewManageUsersList(path) as T
+  }
+
+  if (normalized === '/manage-users/invitations/' && method === 'POST') {
+    return handlePreviewInvitation(options.body) as T
+  }
+
+  const statusMatch = path.match(/^\/manage-users\/users\/(\d+)\/status\/?$/)
+  if (statusMatch && method === 'PATCH') {
+    return handlePreviewUserStatus(statusMatch[1], options.body) as T
+  }
+
   return undefined
+}
+
+function parseQueryFromPath(path: string): URLSearchParams {
+  const queryIndex = path.indexOf('?')
+  if (queryIndex === -1) {
+    return new URLSearchParams()
+  }
+  return new URLSearchParams(path.slice(queryIndex + 1))
+}
+
+function handlePreviewManageUsersList(path: string) {
+  const params = parseQueryFromPath(path)
+  try {
+    return getPreviewManageUsersList(params)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Invalid request.'
+    if (message === 'Invalid status filter.') {
+      throw new ApiError(400, 'Invalid status filter.', 'invalid')
+    }
+    if (message === 'Invalid page') {
+      throw new ApiError(
+        400,
+        'Invalid page: must be a positive whole number (1, 2, 3, ...).',
+        'invalid',
+      )
+    }
+    if (message === 'Page out of range.') {
+      throw new ApiError(400, 'Page out of range.', 'invalid')
+    }
+    throw new ApiError(400, message, 'invalid')
+  }
+}
+
+function handlePreviewInvitation(body: unknown) {
+  if (!body || typeof body !== 'object') {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const email = (body as { email?: unknown }).email
+  if (typeof email !== 'string' || email.trim() === '') {
+    throw new ApiError(400, 'email: This field may not be blank.', 'invalid')
+  }
+  if (!isValidEmail(email.trim())) {
+    throw new ApiError(400, 'email: Enter a valid email address.', 'invalid')
+  }
+  try {
+    return previewSubmitInvitation(email)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Invitation submission failed.'
+    if (message.includes('already exists')) {
+      throw new ApiError(409, 'A user with that email already exists.', 'conflict')
+    }
+    if (message.includes('already pending')) {
+      throw new ApiError(409, 'An invitation for that email is already pending.', 'conflict')
+    }
+    throw new ApiError(500, 'Invitation submission failed.', 'server_error')
+  }
+}
+
+function handlePreviewUserStatus(userIdRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object') {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const status = (body as { status?: unknown }).status
+  if (status !== 'active' && status !== 'inactive') {
+    throw new ApiError(400, 'status: Invalid status.', 'invalid')
+  }
+  const userId = Number(userIdRaw)
+  try {
+    return previewManageUserStatusPatch(userId, status)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Save failed.'
+    if (message === 'User not found.') {
+      throw new ApiError(404, 'User not found.', 'not_found')
+    }
+    if (message.includes('own account') || message.includes('last user-management')) {
+      throw new ApiError(409, message, 'conflict')
+    }
+    throw new ApiError(500, 'User status save failed.', 'server_error')
+  }
 }
 
 export function previewApiUnavailable(path: string, method: string): never {

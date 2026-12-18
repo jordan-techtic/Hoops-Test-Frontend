@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuthStore } from '../../auth/authStore'
+import { useManageUsersPermission } from '../../auth/permissions'
 import { PREVIEW_AVATAR_SRC } from '../../api/previewData'
 import { isDesignPreview } from '../../config/env'
 import { UserAvatar } from './UserAvatar'
@@ -11,6 +12,7 @@ type MarketingCalendarHeaderProps = {
 
 export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderProps) {
   const signOut = useAuthStore((state) => state.signOut)
+  const canManageUsers = useManageUsersPermission()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuId = useId()
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -108,6 +110,16 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
                 >
                   My Profile
                 </Link>
+                {canManageUsers ? (
+                  <Link
+                    className="mc-header__menu-item"
+                    role="menuitem"
+                    to="/manage-users"
+                    onClick={() => setMenuOpen(false)}
+                  >
+                    Manage Users
+                  </Link>
+                ) : null}
                 <button
                   type="button"
                   className="mc-header__menu-item"

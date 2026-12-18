@@ -4,6 +4,8 @@ import { AppLayout } from '../layouts/AppLayout'
 import { AppHomePage } from '../pages/AppHomePage'
 import { HomePage } from '../pages/HomePage'
 import { NotFoundPage } from '../pages/NotFoundPage'
+import { RequireManageUsers } from '../auth/RequireManageUsers'
+import { ManageUsers } from '../pages/ManageUsers'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
 
@@ -30,6 +32,16 @@ export const router = createBrowserRouter([
     element: (
       <RequireAuth>
         <MyProfilePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/manage-users',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageUsers />
+        </RequireManageUsers>
       </RequireAuth>
     ),
   },
