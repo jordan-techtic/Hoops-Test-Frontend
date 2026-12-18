@@ -78,6 +78,66 @@ describe('MyProfilePage', () => {
     expect(screen.getByText(/last updated .+ ago\./i)).toBeInTheDocument()
   })
 
+  it('shows profile when only password metadata loading fails', async () => {
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse({ detail: 'Unavailable.', code: 'server_error' }, 500),
+    ])
+
+    renderPage()
+
+    expect(await screen.findByText('Amy Morse')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Unavailable.')
+  })
+
+  it('shows password-change success even if metadata refresh fails', async () => {
+    const user = userEvent.setup()
+
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(passwordMeta),
+      () =>
+        jsonResponse({
+          detail: 'Password changed.',
+          access: 'new-access',
+          refresh: 'new-refresh',
+        }),
+      () => jsonResponse({ detail: 'Unavailable.', code: 'server_error' }, 500),
+    ])
+
+    renderPage()
+    await screen.findByDisplayValue('Amy')
+
+    await user.type(screen.getByLabelText(/current password/i), 'old')
+    await user.type(screen.getByLabelText(/^new password/i), 'new-pass')
+    await user.type(screen.getByLabelText(/confirm password/i), 'new-pass')
+    await user.click(screen.getByRole('button', { name: /change password/i }))
+
+    expect(await screen.findByText('Password changed.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Unavailable.')
+  })
+
+  it('saves profile when stored email is empty and unchanged', async () => {
+    const user = userEvent.setup()
+    const emptyEmailProfile = { ...profilePayload, email: '' }
+    const updated = { ...emptyEmailProfile, first_name: 'Amelia' }
+
+    mockFetchSequence([
+      () => jsonResponse(emptyEmailProfile),
+      () => jsonResponse(passwordMeta),
+      () => jsonResponse(updated),
+    ])
+
+    renderPage()
+    await screen.findByDisplayValue('Amy')
+
+    await user.clear(screen.getByLabelText(/first name/i))
+    await user.type(screen.getByLabelText(/first name/i), 'Amelia')
+    await user.click(screen.getByRole('button', { name: /^save$/i }))
+
+    expect(await screen.findByText('Profile saved.')).toBeInTheDocument()
+  })
+
   it('shows a load error without profile content', async () => {
     mockFetchSequence([
       () => jsonResponse({ detail: 'Profile retrieval failed.', code: 'server_error' }, 500),

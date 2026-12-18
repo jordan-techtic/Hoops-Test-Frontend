@@ -1,10 +1,12 @@
 import { create } from 'zustand'
 import {
   apiRequest,
+  getAuthSessionGeneration,
   loginWithPassword,
   logoutLocal,
   registerSessionInvalidatedListener,
 } from '../api/client'
+import { ApiError } from '../api/errors'
 import { probeManageUsersAccess } from '../api/manageUsers'
 import { previewAuthStatus, previewTokens } from '../api/previewData'
 import type { AuthStatusResponse } from '../api/types'
@@ -29,6 +31,35 @@ async function resolveManageUsersPermission(): Promise<boolean> {
     return true
   }
   return probeManageUsersAccess()
+}
+
+function applyAuthenticatedIfCurrent(
+  generation: number,
+  partial: {
+    user: AuthStatusResponse
+    canManageUsers: boolean
+    permissionsResolved: boolean
+  },
+  set: (state: Partial<AuthStore>) => void,
+): void {
+  if (generation !== getAuthSessionGeneration()) {
+    return
+  }
+  if (!readAccessToken()) {
+    set({
+      status: 'unauthenticated',
+      user: null,
+      canManageUsers: false,
+      permissionsResolved: true,
+    })
+    return
+  }
+  set({
+    status: 'authenticated',
+    user: partial.user,
+    canManageUsers: partial.canManageUsers,
+    permissionsResolved: partial.permissionsResolved,
+  })
 }
 
 export const useAuthStore = create<AuthStore>((set) => ({
@@ -60,16 +91,45 @@ export const useAuthStore = create<AuthStore>((set) => ({
       return
     }
 
+    const generation = getAuthSessionGeneration()
+
     try {
       const user = await apiRequest<AuthStatusResponse>('/auth/status/', { method: 'GET' })
-      const canManageUsers = await resolveManageUsersPermission()
-      set({
-        status: 'authenticated',
-        user,
-        canManageUsers,
-        permissionsResolved: true,
-      })
+      if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
+        return
+      }
+
+      try {
+        const canManageUsers = await resolveManageUsersPermission()
+        applyAuthenticatedIfCurrent(
+          generation,
+          { user, canManageUsers, permissionsResolved: true },
+          set,
+        )
+      } catch (error: unknown) {
+        if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
+          return
+        }
+        if (error instanceof ApiError && error.status === 401) {
+          logoutLocal()
+          set({
+            status: 'unauthenticated',
+            user: null,
+            canManageUsers: false,
+            permissionsResolved: true,
+          })
+          return
+        }
+        applyAuthenticatedIfCurrent(
+          generation,
+          { user, canManageUsers: false, permissionsResolved: false },
+          set,
+        )
+      }
     } catch {
+      if (generation !== getAuthSessionGeneration()) {
+        return
+      }
       logoutLocal()
       set({
         status: 'unauthenticated',
@@ -82,14 +142,53 @@ export const useAuthStore = create<AuthStore>((set) => ({
 
   async signIn(username, password) {
     await loginWithPassword(username, password)
-    const user = await apiRequest<AuthStatusResponse>('/auth/status/', { method: 'GET' })
-    const canManageUsers = await resolveManageUsersPermission()
-    set({
-      status: 'authenticated',
-      user,
-      canManageUsers,
-      permissionsResolved: true,
-    })
+    const generation = getAuthSessionGeneration()
+
+    try {
+      const user = await apiRequest<AuthStatusResponse>('/auth/status/', { method: 'GET' })
+      if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
+        return
+      }
+
+      try {
+        const canManageUsers = await resolveManageUsersPermission()
+        applyAuthenticatedIfCurrent(
+          generation,
+          { user, canManageUsers, permissionsResolved: true },
+          set,
+        )
+      } catch (error: unknown) {
+        if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
+          return
+        }
+        if (error instanceof ApiError && error.status === 401) {
+          logoutLocal()
+          set({
+            status: 'unauthenticated',
+            user: null,
+            canManageUsers: false,
+            permissionsResolved: true,
+          })
+          return
+        }
+        applyAuthenticatedIfCurrent(
+          generation,
+          { user, canManageUsers: false, permissionsResolved: false },
+          set,
+        )
+      }
+    } catch {
+      if (generation !== getAuthSessionGeneration()) {
+        return
+      }
+      logoutLocal()
+      set({
+        status: 'unauthenticated',
+        user: null,
+        canManageUsers: false,
+        permissionsResolved: true,
+      })
+    }
   },
 
   signOut() {
@@ -103,8 +202,23 @@ export const useAuthStore = create<AuthStore>((set) => ({
   },
 
   async refreshManageUsersPermission() {
-    const canManageUsers = await resolveManageUsersPermission()
-    set({ canManageUsers, permissionsResolved: true })
+    const generation = getAuthSessionGeneration()
+    if (!readAccessToken()) {
+      return
+    }
+
+    try {
+      const canManageUsers = await resolveManageUsersPermission()
+      if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
+        return
+      }
+      set({ canManageUsers, permissionsResolved: true })
+    } catch {
+      if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
+        return
+      }
+      set({ permissionsResolved: false, canManageUsers: false })
+    }
   },
 }))
 

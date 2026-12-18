@@ -258,6 +258,95 @@ describe('ManageUsers', () => {
     })
   })
 
+  it('exposes a text label for the search field', async () => {
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(listPage1),
+    ])
+
+    renderPage()
+    await screen.findByText('John Doe')
+
+    expect(screen.getByLabelText('Search users')).toBeInTheDocument()
+  })
+
+  it('does not apply a mutation refresh after filters change', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+    let resolvePatch: (value: Response) => void
+    const patchPending = new Promise<Response>((resolve) => {
+      resolvePatch = resolve
+    })
+
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(listPage1),
+    ])
+
+    renderPage()
+    await screen.findByText('John Doe')
+
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/status/') && init?.method === 'PATCH') {
+        return patchPending
+      }
+      if (url.includes('search=Emily')) {
+        return jsonResponse({
+          ...emptyList,
+          results: [listPage1.results[1]],
+          total: 1,
+        })
+      }
+      return jsonResponse(listPage1)
+    })
+
+    void user.click(screen.getByRole('switch', { name: /john doe account active/i }))
+    await user.type(screen.getByPlaceholderText(/search users/i), 'Emily')
+    await vi.advanceTimersByTimeAsync(350)
+    expect(await screen.findByText('Emily Watson')).toBeInTheDocument()
+
+    resolvePatch!(jsonResponse({ id: 1, status: 'inactive' }))
+    await vi.waitFor(() => {
+      expect(screen.getByText('Emily Watson')).toBeInTheDocument()
+    })
+    expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+  })
+
+  it('keeps updated status when the follow-up list refresh fails', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(listPage1),
+    ])
+
+    renderPage()
+    await screen.findByText('John Doe')
+
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/status/') && init?.method === 'PATCH') {
+        return jsonResponse({ id: 1, status: 'inactive' })
+      }
+      if (url.includes('manage-users/users')) {
+        return jsonResponse({ detail: 'User list retrieval failed.', code: 'server_error' }, 500)
+      }
+      return jsonResponse(profilePayload)
+    })
+
+    const activeSwitch = screen.getByRole('switch', { name: /john doe account active/i })
+    await user.click(activeSwitch)
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Account access turned off.')
+    expect(screen.getByRole('switch', { name: /john doe account inactive/i })).toHaveAttribute(
+      'aria-checked',
+      'false',
+    )
+    expect(screen.getByText('John Doe')).toBeInTheDocument()
+  })
+
   it('rolls back switch state when status change fails', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
 

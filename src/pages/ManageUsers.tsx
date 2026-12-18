@@ -7,7 +7,12 @@ import {
 } from '../api/manageUsers'
 import { fetchMyProfile } from '../api/profile'
 import { PREVIEW_MANAGE_USER_AVATARS } from '../api/previewData'
-import type { ManageUserRow, ManageUsersListResponse, ManageUserStatus } from '../api/types'
+import type {
+  ManageUserRow,
+  ManageUsersListQuery,
+  ManageUsersListResponse,
+  ManageUserStatus,
+} from '../api/types'
 import { MarketingCalendarHeader } from '../components/marketing/MarketingCalendarHeader'
 import { UserAvatar } from '../components/marketing/UserAvatar'
 import { FieldError } from '../forms/FieldError'
@@ -85,7 +90,20 @@ export function ManageUsers() {
   const [statusSaving, setStatusSaving] = useState<Record<number, boolean>>({})
 
   const listGeneration = useRef(0)
+  const queryRef = useRef<ManageUsersListQuery>({
+    search: '',
+    role: undefined,
+    status: undefined,
+    page: 1,
+  })
   const inviteTriggerRef = useRef<HTMLButtonElement>(null)
+
+  queryRef.current = {
+    search: debouncedSearch,
+    role: roleFilter || undefined,
+    status: statusFilter || undefined,
+    page,
+  }
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -103,30 +121,26 @@ export function ManageUsers() {
     return () => controller.abort()
   }, [])
 
+  const applyListResponse = useCallback((data: ManageUsersListResponse, generation: number) => {
+    if (generation !== listGeneration.current) {
+      return
+    }
+    setRoleOptions(data.filter_options.roles)
+    if (data.results.length === 0) {
+      setListState({ kind: 'empty', data })
+    } else {
+      setListState({ kind: 'ready', data })
+    }
+  }, [])
+
   const loadUsers = useCallback(
     async (signal?: AbortSignal) => {
       const generation = ++listGeneration.current
       setListState({ kind: 'loading' })
 
       try {
-        const data = await fetchManageUsersList(
-          {
-            search: debouncedSearch,
-            role: roleFilter || undefined,
-            status: statusFilter || undefined,
-            page,
-          },
-          signal,
-        )
-        if (generation !== listGeneration.current) {
-          return
-        }
-        setRoleOptions(data.filter_options.roles)
-        if (data.results.length === 0) {
-          setListState({ kind: 'empty', data })
-        } else {
-          setListState({ kind: 'ready', data })
-        }
+        const data = await fetchManageUsersList(queryRef.current, signal)
+        applyListResponse(data, generation)
       } catch (error: unknown) {
         if (signal?.aborted || generation !== listGeneration.current) {
           return
@@ -136,8 +150,51 @@ export function ManageUsers() {
         setListState({ kind: 'error', message })
       }
     },
-    [debouncedSearch, roleFilter, statusFilter, page],
+    [applyListResponse, debouncedSearch, roleFilter, statusFilter, page],
   )
+
+  const syncListAfterMutation = useCallback(async () => {
+    const generation = listGeneration.current
+    let query = { ...queryRef.current }
+
+    const fetchForQuery = async (activeQuery: ManageUsersListQuery) => {
+      return fetchManageUsersList(activeQuery)
+    }
+
+    try {
+      let data = await fetchForQuery(query)
+      if (generation !== listGeneration.current) {
+        return
+      }
+      applyListResponse(data, generation)
+    } catch (error: unknown) {
+      if (generation !== listGeneration.current) {
+        return
+      }
+      if (
+        error instanceof ApiError &&
+        error.status === 400 &&
+        error.message.toLowerCase().includes('page')
+      ) {
+        const fallbackPage = Math.max(1, (query.page ?? 1) - 1)
+        if (fallbackPage !== query.page) {
+          setPage(fallbackPage)
+          query = { ...query, page: fallbackPage }
+          queryRef.current = query
+          try {
+            const data = await fetchForQuery(query)
+            if (generation !== listGeneration.current) {
+              return
+            }
+            applyListResponse(data, generation)
+            return
+          } catch {
+            return
+          }
+        }
+      }
+    }
+  }, [applyListResponse])
 
   useEffect(() => {
     const controller = new AbortController()
@@ -168,14 +225,44 @@ export function ManageUsers() {
     setStatusMessage(null)
     setStatusSaving((prev) => ({ ...prev, [user.id]: true }))
 
+    const pageBeforeToggle =
+      listState.kind === 'ready' || listState.kind === 'empty' ? listState.data.page : page
+    const resultsCountBefore =
+      listState.kind === 'ready' || listState.kind === 'empty'
+        ? listState.data.results.length
+        : 0
+
     try {
-      await patchManageUserStatus(user.id, { status: nextStatus })
+      const patchResponse = await patchManageUserStatus(user.id, { status: nextStatus })
       setStatusSaving((prev) => ({ ...prev, [user.id]: false }))
       setStatusMessageKind('success')
       setStatusMessage(
         nextStatus === 'active' ? 'Account access turned on.' : 'Account access turned off.',
       )
-      await loadUsers()
+
+      setListState((prev) => {
+        if (prev.kind !== 'ready' && prev.kind !== 'empty') {
+          return prev
+        }
+        const savedStatus = patchResponse.status
+        const updatedResults = prev.data.results.map((row) =>
+          row.id === user.id ? { ...row, status: savedStatus } : row,
+        )
+        return { kind: 'ready', data: { ...prev.data, results: updatedResults } }
+      })
+
+      if (
+        statusFilter === 'active' &&
+        nextStatus === 'inactive' &&
+        resultsCountBefore === 1 &&
+        pageBeforeToggle > 1
+      ) {
+        const newPage = pageBeforeToggle - 1
+        setPage(newPage)
+        queryRef.current = { ...queryRef.current, page: newPage }
+      }
+
+      await syncListAfterMutation()
     } catch (error: unknown) {
       setStatusSaving((prev) => ({ ...prev, [user.id]: false }))
       const message =
@@ -233,6 +320,7 @@ export function ManageUsers() {
           />
           <div className="manage-users-page__search-group">
             <label className="mu-search" htmlFor="manage-users-search">
+              <span className="visually-hidden">Search users</span>
               <img
                 src="/assets/manage-users/icon-search.svg"
                 alt=""

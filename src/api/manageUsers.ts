@@ -1,4 +1,5 @@
 import { apiRequest } from './client'
+import { ApiError } from './errors'
 import type {
   ManageUsersListQuery,
   ManageUsersListResponse,
@@ -63,7 +64,10 @@ export async function probeManageUsersAccess(signal?: AbortSignal): Promise<bool
   try {
     await fetchManageUsersList({ page: 1 }, signal)
     return true
-  } catch {
-    return false
+  } catch (error: unknown) {
+    if (error instanceof ApiError && error.status === 403) {
+      return false
+    }
+    throw error
   }
 }

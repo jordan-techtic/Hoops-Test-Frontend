@@ -5,7 +5,7 @@ import {
   logoutLocal,
   resetRefreshQueue,
 } from './client'
-import { writeTokens } from '../auth/tokenStorage'
+import { readAccessToken, writeTokens } from '../auth/tokenStorage'
 
 describe('api client', () => {
   beforeEach(() => {
@@ -64,6 +64,36 @@ describe('api client', () => {
     expect(status.username).toBe('demo')
     expect(fetchMock).toHaveBeenCalledTimes(3)
     expect(fetchMock.mock.calls[1]?.[0]).toBe('http://127.0.0.1:8000/api/auth/token/refresh/')
+  })
+
+  it('discards stale token refresh results after a new session starts', async () => {
+    writeTokens('access-a', 'refresh-a')
+    const fetchMock = vi.mocked(fetch)
+    let resolveRefresh!: (value: Response) => void
+    const refreshPending = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve
+    })
+
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }))
+    fetchMock.mockImplementationOnce(() => refreshPending)
+
+    const inFlight = apiRequest('/auth/status/').catch(() => undefined)
+
+    await vi.waitUntil(() => fetchMock.mock.calls.length >= 2)
+
+    logoutLocal()
+    writeTokens('access-b', 'refresh-b')
+
+    resolveRefresh(
+      new Response(JSON.stringify({ access: 'access-from-stale-refresh' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    await inFlight
+
+    expect(readAccessToken()).toBe('access-b')
   })
 
   it('surfaces API errors from non-2xx responses', async () => {

@@ -11,11 +11,13 @@ import { MarketingCalendarHeader } from '../components/marketing/MarketingCalend
 import { UserAvatar } from '../components/marketing/UserAvatar'
 import { FieldError } from '../forms/FieldError'
 import { useAppForm } from '../forms/useAppForm'
+import { humanizeApiErrorMessage } from '../utils/apiErrorMessages'
 import { formatPasswordLastUpdated } from '../utils/relativeTime'
 import {
   passwordFormSchema,
   profileFormSchema,
   profileValuesToPatch,
+  validateProfileEmail,
   type PasswordFormValues,
   type ProfileFormValues,
 } from '../utils/profileValidation'
@@ -51,6 +53,7 @@ export function MyProfilePage() {
   const [profileSaveError, setProfileSaveError] = useState<string | null>(null)
   const [passwordSaveMessage, setPasswordSaveMessage] = useState<string | null>(null)
   const [passwordSaveError, setPasswordSaveError] = useState<string | null>(null)
+  const [passwordMetaError, setPasswordMetaError] = useState<string | null>(null)
   const loadGeneration = useRef(0)
 
   const {
@@ -93,18 +96,9 @@ export function MyProfilePage() {
     setProfile(null)
 
     void (async () => {
+      let loadedProfile: ProfileResponse | null = null
       try {
-        const [loadedProfile, passwordMeta] = await Promise.all([
-          fetchMyProfile(controller.signal),
-          fetchPasswordLastUpdated(controller.signal),
-        ])
-        if (generation !== loadGeneration.current) {
-          return
-        }
-        setProfile(loadedProfile)
-        resetProfileForm(profileToFormValues(loadedProfile))
-        setPasswordLastUpdated(passwordMeta.last_changed_at)
-        setLoadState('ready')
+        loadedProfile = await fetchMyProfile(controller.signal)
       } catch (error: unknown) {
         if (controller.signal.aborted || generation !== loadGeneration.current) {
           return
@@ -113,6 +107,33 @@ export function MyProfilePage() {
           error instanceof ApiError ? error.message : 'Unable to load your profile.'
         setLoadError(message)
         setLoadState('error')
+        return
+      }
+
+      if (generation !== loadGeneration.current) {
+        return
+      }
+
+      setProfile(loadedProfile)
+      resetProfileForm(profileToFormValues(loadedProfile))
+      setLoadState('ready')
+      setPasswordMetaError(null)
+
+      try {
+        const passwordMeta = await fetchPasswordLastUpdated(controller.signal)
+        if (generation !== loadGeneration.current) {
+          return
+        }
+        setPasswordLastUpdated(passwordMeta.last_changed_at)
+      } catch (error: unknown) {
+        if (controller.signal.aborted || generation !== loadGeneration.current) {
+          return
+        }
+        const message =
+          error instanceof ApiError
+            ? humanizeApiErrorMessage(error.message)
+            : 'Unable to load password details.'
+        setPasswordMetaError(message)
       }
     })()
 
@@ -122,7 +143,14 @@ export function MyProfilePage() {
   const onSaveProfile = async (values: ProfileFormValues) => {
     setProfileSaveMessage(null)
     setProfileSaveError(null)
-    const patch = profileValuesToPatch(values)
+
+    const emailValidationMessage = validateProfileEmail(values.email, profile?.email ?? '')
+    if (emailValidationMessage) {
+      setProfileFieldError('email', { message: emailValidationMessage })
+      return
+    }
+
+    const patch = profileValuesToPatch(values, { originalEmail: profile?.email ?? '' })
     const generation = loadGeneration.current
 
     try {
@@ -140,7 +168,7 @@ export function MyProfilePage() {
             setProfileFieldError('email', { message: 'Enter a valid email address.' })
           }
         }
-        setProfileSaveError(error.message)
+        setProfileSaveError(humanizeApiErrorMessage(error.message))
         return
       }
       setProfileSaveError('Unable to save your profile.')
@@ -154,15 +182,26 @@ export function MyProfilePage() {
     try {
       await changeMyPassword(values)
       resetPasswordForm()
-      const meta = await fetchPasswordLastUpdated()
-      setPasswordLastUpdated(meta.last_changed_at)
       setPasswordSaveMessage('Password changed.')
     } catch (error: unknown) {
       if (error instanceof ApiError) {
-        setPasswordSaveError(error.message)
+        setPasswordSaveError(humanizeApiErrorMessage(error.message))
         return
       }
       setPasswordSaveError('Unable to change your password.')
+      return
+    }
+
+    try {
+      const meta = await fetchPasswordLastUpdated()
+      setPasswordLastUpdated(meta.last_changed_at)
+      setPasswordMetaError(null)
+    } catch (error: unknown) {
+      const message =
+        error instanceof ApiError
+          ? humanizeApiErrorMessage(error.message)
+          : 'Unable to refresh password details.'
+      setPasswordMetaError(message)
     }
   }
 
@@ -331,6 +370,11 @@ export function MyProfilePage() {
                   </div>
                   {passwordUpdatedLabel ? (
                     <p className="my-profile-card__password-meta">{passwordUpdatedLabel}</p>
+                  ) : null}
+                  {passwordMetaError ? (
+                    <p className="my-profile-form__alert" role="alert">
+                      {passwordMetaError}
+                    </p>
                   ) : null}
                 </div>
                 <hr className="my-profile-card__divider" />

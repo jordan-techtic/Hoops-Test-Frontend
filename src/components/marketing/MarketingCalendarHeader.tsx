@@ -74,6 +74,7 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
               ref={triggerRef}
               type="button"
               className="mc-header__account-trigger"
+              aria-label="Account menu"
               aria-expanded={menuOpen}
               aria-haspopup="menu"
               aria-controls={menuId}

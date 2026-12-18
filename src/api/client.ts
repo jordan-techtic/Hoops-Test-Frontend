@@ -19,8 +19,14 @@ export type RequestOptions = {
 }
 
 let refreshInFlight: Promise<string | null> | null = null
+let authSessionGeneration = 0
+let refreshAbortController: AbortController | null = null
 
 const sessionInvalidatedListeners = new Set<() => void>()
+
+export function getAuthSessionGeneration(): number {
+  return authSessionGeneration
+}
 
 export function registerSessionInvalidatedListener(listener: () => void): () => void {
   sessionInvalidatedListeners.add(listener)
@@ -29,41 +35,96 @@ export function registerSessionInvalidatedListener(listener: () => void): () => 
   }
 }
 
+function beginNewAuthSession(): void {
+  authSessionGeneration += 1
+  if (refreshAbortController) {
+    refreshAbortController.abort()
+    refreshAbortController = null
+  }
+  refreshInFlight = null
+}
+
 function invalidateSession(): void {
   clearTokens()
-  resetRefreshQueue()
+  beginNewAuthSession()
   for (const listener of sessionInvalidatedListeners) {
     listener()
   }
 }
 
-async function refreshAccessToken(): Promise<string | null> {
+async function refreshAccessToken(capturedGeneration: number): Promise<string | null> {
+  if (capturedGeneration !== authSessionGeneration) {
+    return null
+  }
+
   const refresh = readRefreshToken()
+  const refreshAtStart = refresh
   if (!refresh) {
-    invalidateSession()
+    if (capturedGeneration === authSessionGeneration) {
+      invalidateSession()
+    }
     return null
   }
 
-  const response = await fetch(`${getApiRoot()}/auth/token/refresh/`, {
-    method: 'POST',
-    credentials: 'include',
-    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ refresh }),
-  })
+  const controller = new AbortController()
+  refreshAbortController = controller
 
-  if (!response.ok) {
-    invalidateSession()
+  try {
+    const response = await fetch(`${getApiRoot()}/auth/token/refresh/`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ refresh }),
+      signal: controller.signal,
+    })
+
+    if (capturedGeneration !== authSessionGeneration) {
+      return null
+    }
+
+    if (!response.ok) {
+      if (
+        capturedGeneration === authSessionGeneration &&
+        readRefreshToken() === refreshAtStart
+      ) {
+        invalidateSession()
+      }
+      return null
+    }
+
+    const data = (await response.json()) as TokenRefreshResponse
+
+    if (
+      capturedGeneration !== authSessionGeneration ||
+      readRefreshToken() !== refreshAtStart
+    ) {
+      return null
+    }
+
+    writeAccessToken(data.access)
+    return data.access
+  } catch (error: unknown) {
+    if (error instanceof DOMException && error.name === 'AbortError') {
+      return null
+    }
+    if (
+      capturedGeneration === authSessionGeneration &&
+      readRefreshToken() === refreshAtStart
+    ) {
+      invalidateSession()
+    }
     return null
+  } finally {
+    if (refreshAbortController === controller) {
+      refreshAbortController = null
+    }
   }
-
-  const data = (await response.json()) as TokenRefreshResponse
-  writeAccessToken(data.access)
-  return data.access
 }
 
 function enqueueRefresh(): Promise<string | null> {
+  const generation = authSessionGeneration
   if (!refreshInFlight) {
-    refreshInFlight = refreshAccessToken().finally(() => {
+    refreshInFlight = refreshAccessToken(generation).finally(() => {
       refreshInFlight = null
     })
   }
@@ -71,7 +132,7 @@ function enqueueRefresh(): Promise<string | null> {
 }
 
 export function resetRefreshQueue(): void {
-  refreshInFlight = null
+  beginNewAuthSession()
 }
 
 async function performFetch(path: string, options: RequestOptions, accessToken: string | null) {
@@ -104,6 +165,7 @@ export async function apiBinaryRequest(pathOrUrl: string, options: RequestOption
     previewApiUnavailable(pathOrUrl, options.method ?? 'GET')
   }
 
+  const requestSession = getAuthSessionGeneration()
   const authRequired = options.auth ?? true
   let accessToken = authRequired ? readAccessToken() : null
   const url = pathOrUrl.startsWith('http') ? pathOrUrl : `${getApiRoot()}${pathOrUrl}`
@@ -129,7 +191,12 @@ export async function apiBinaryRequest(pathOrUrl: string, options: RequestOption
   }
 
   if (!response.ok) {
-    if (response.status === 401 && authRequired) {
+    if (
+      response.status === 401 &&
+      authRequired &&
+      getAuthSessionGeneration() === requestSession &&
+      readRefreshToken()
+    ) {
       invalidateSession()
     }
     throw await parseApiError(response)
@@ -147,6 +214,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     previewApiUnavailable(path, options.method ?? 'GET')
   }
 
+  const requestSession = getAuthSessionGeneration()
   const authRequired = options.auth ?? true
   let accessToken = authRequired ? readAccessToken() : null
 
@@ -161,7 +229,12 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
-    if (response.status === 401 && authRequired) {
+    if (
+      response.status === 401 &&
+      authRequired &&
+      getAuthSessionGeneration() === requestSession &&
+      readRefreshToken()
+    ) {
       invalidateSession()
     }
     throw await parseApiError(response)
@@ -181,12 +254,13 @@ export async function loginWithPassword(username: string, password: string): Pro
     body: { username, password },
   })
   writeTokens(data.access, data.refresh)
+  beginNewAuthSession()
   return data
 }
 
 export function logoutLocal(): void {
   clearTokens()
-  resetRefreshQueue()
+  beginNewAuthSession()
 }
 
 export { ApiError }
