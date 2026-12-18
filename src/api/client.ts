@@ -20,10 +20,27 @@ export type RequestOptions = {
 
 let refreshInFlight: Promise<string | null> | null = null
 
+const sessionInvalidatedListeners = new Set<() => void>()
+
+export function registerSessionInvalidatedListener(listener: () => void): () => void {
+  sessionInvalidatedListeners.add(listener)
+  return () => {
+    sessionInvalidatedListeners.delete(listener)
+  }
+}
+
+function invalidateSession(): void {
+  clearTokens()
+  resetRefreshQueue()
+  for (const listener of sessionInvalidatedListeners) {
+    listener()
+  }
+}
+
 async function refreshAccessToken(): Promise<string | null> {
   const refresh = readRefreshToken()
   if (!refresh) {
-    clearTokens()
+    invalidateSession()
     return null
   }
 
@@ -35,7 +52,7 @@ async function refreshAccessToken(): Promise<string | null> {
   })
 
   if (!response.ok) {
-    clearTokens()
+    invalidateSession()
     return null
   }
 
@@ -112,6 +129,9 @@ export async function apiBinaryRequest(pathOrUrl: string, options: RequestOption
   }
 
   if (!response.ok) {
+    if (response.status === 401 && authRequired) {
+      invalidateSession()
+    }
     throw await parseApiError(response)
   }
 
@@ -141,6 +161,9 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   if (!response.ok) {
+    if (response.status === 401 && authRequired) {
+      invalidateSession()
+    }
     throw await parseApiError(response)
   }
 

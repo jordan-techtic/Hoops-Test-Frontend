@@ -1,5 +1,10 @@
 import { create } from 'zustand'
-import { apiRequest, loginWithPassword, logoutLocal } from '../api/client'
+import {
+  apiRequest,
+  loginWithPassword,
+  logoutLocal,
+  registerSessionInvalidatedListener,
+} from '../api/client'
 import { probeManageUsersAccess } from '../api/manageUsers'
 import { previewAuthStatus, previewTokens } from '../api/previewData'
 import type { AuthStatusResponse } from '../api/types'
@@ -102,3 +107,12 @@ export const useAuthStore = create<AuthStore>((set) => ({
     set({ canManageUsers, permissionsResolved: true })
   },
 }))
+
+registerSessionInvalidatedListener(() => {
+  useAuthStore.setState({
+    status: 'unauthenticated',
+    user: null,
+    canManageUsers: false,
+    permissionsResolved: true,
+  })
+})

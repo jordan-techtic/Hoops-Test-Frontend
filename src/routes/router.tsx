@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom'
+import { createBrowserRouter, type RouteObject } from 'react-router-dom'
 import { RequireAuth } from '../auth/RequireAuth'
 import { AppLayout } from '../layouts/AppLayout'
 import { AppHomePage } from '../pages/AppHomePage'
@@ -9,7 +9,7 @@ import { ManageUsers } from '../pages/ManageUsers'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
 
-export const router = createBrowserRouter([
+export const routeConfig: RouteObject[] = [
   {
     path: '/',
     element: <AppLayout />,
@@ -45,4 +45,6 @@ export const router = createBrowserRouter([
       </RequireAuth>
     ),
   },
-])
+]
+
+export const router = createBrowserRouter(routeConfig)

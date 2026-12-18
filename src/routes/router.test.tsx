@@ -1,27 +1,47 @@
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireManageUsers } from '../auth/RequireManageUsers'
+import { createContractFetchMock, mockAuthStatus } from '../test/mockApi'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
+import { routeConfig } from './router'
 
 const authState = vi.hoisted(() => ({
-  status: 'unauthenticated' as 'unauthenticated' | 'authenticated',
+  status: 'authenticated' as 'unknown' | 'authenticated' | 'unauthenticated',
   permissionsResolved: true,
-  canManageUsers: false,
+  canManageUsers: true,
+  user: {
+    authenticated: true,
+    user_id: 4,
+    username: 'sam.rivera',
+  },
+  bootstrap: vi.fn(),
+  signIn: vi.fn(),
+  signOut: vi.fn(),
+  refreshManageUsersPermission: vi.fn(),
 }))
 
 vi.mock('../config/env', () => ({
   isDesignPreview: () => false,
+  getApiBaseUrl: () => 'http://127.0.0.1:8000',
+  getApiRoot: () => 'http://127.0.0.1:8000/api',
 }))
 
 vi.mock('../auth/authStore', () => ({
   useAuthStore: (selector: (state: typeof authState) => unknown) => selector(authState),
 }))
 
+function renderRoute(path: string) {
+  const testRouter = createMemoryRouter(routeConfig, { initialEntries: [path] })
+  return render(<RouterProvider router={testRouter} />)
+}
+
 describe('my-profile route guard', () => {
   it('redirects unauthenticated visitors to sign-in', async () => {
+    authState.status = 'unauthenticated'
+
     const testRouter = createMemoryRouter(
       [
         { path: '/sign-in', element: <SignInPage /> },
@@ -58,5 +78,40 @@ describe('manage-users route guard', () => {
       await screen.findByRole('heading', { name: /access restricted/i }),
     ).toBeInTheDocument()
     expect(screen.queryByText('Protected list')).not.toBeInTheDocument()
+  })
+})
+
+describe('application routes', () => {
+  let consoleError: ReturnType<typeof vi.spyOn>
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(createContractFetchMock()))
+    authState.status = 'authenticated'
+    authState.permissionsResolved = true
+    authState.canManageUsers = true
+    authState.user = { ...mockAuthStatus }
+    consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
+  })
+
+  afterEach(() => {
+    consoleError.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    { path: '/', heading: /welcome to hoops/i, auth: 'authenticated' as const },
+    { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' as const },
+    { path: '/app', heading: /application area/i, auth: 'authenticated' as const },
+    { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' as const },
+    { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' as const },
+    { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
+  ])('renders $path without console errors', async ({ path, heading, auth }) => {
+    authState.status = auth
+    authState.canManageUsers = auth === 'authenticated'
+
+    renderRoute(path)
+
+    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(consoleError).not.toHaveBeenCalled()
   })
 })
