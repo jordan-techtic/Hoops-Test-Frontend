@@ -123,6 +123,11 @@
   outline-offset: 2px;
 }
 
+.mc-header__chevron {
+  display: block;
+  flex-shrink: 0;
+}
+
 .mc-header__menu {
   position: absolute;
   right: 0;
@@ -176,7 +181,16 @@
 }
 
 .my-profile-page__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding: 20px 40px;
+}
+
+.my-profile-page__title-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .my-profile-page__title {
@@ -187,19 +201,15 @@
 }
 
 .my-profile-page__subtitle {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 13px;
-  color: var(--mc-text-muted);
-}
-
-.my-profile-page__meta {
-  margin: 6px 0 0;
-  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--mc-text-muted);
 }
 
 .my-profile-page__content {
-  padding: 0 40px 40px;
+  padding: 0 40px;
 }
 
 .my-profile-page__status {
@@ -223,6 +233,9 @@
 }
 
 .my-profile-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
   border: 1px solid var(--mc-border);
   border-radius: 12px;
   background: var(--mc-surface);
@@ -231,6 +244,7 @@
 }
 
 .my-profile-card--summary {
+  gap: 24px;
   width: 100%;
 }
 
@@ -242,6 +256,9 @@
 }
 
 .my-profile-card__identity {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   width: 100%;
   text-align: center;
 }
@@ -254,7 +271,7 @@
 }
 
 .my-profile-card__role {
-  margin: 4px 0 0;
+  margin: 0;
   font-size: 14px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -265,12 +282,12 @@
 .my-profile-card__divider {
   border: 0;
   border-top: 1px solid var(--mc-divider);
-  margin: 24px 0;
+  margin: 0;
+  width: 100%;
 }
 
 .my-profile-card__divider--faint {
   opacity: 0.5;
-  margin: 20px 0;
 }
 
 .my-profile-card__details {
@@ -339,16 +356,21 @@
   margin: 0;
   font-size: 18px;
   font-weight: 600;
+  line-height: 1.25;
 }
 
 .my-profile-card__section-header--split {
+  align-self: stretch;
   justify-content: space-between;
   gap: 16px;
+  width: 100%;
 }
 
 .my-profile-card__password-meta {
   margin: 0;
   font-size: 12px;
+  font-weight: 400;
+  line-height: 1.4;
   color: var(--mc-text-muted);
   white-space: nowrap;
 }
@@ -392,14 +414,20 @@
 }
 
 .my-profile-form__field textarea {
+  height: 120px;
   min-height: 120px;
+  padding: 14px;
   resize: vertical;
 }
 
-.my-profile-form__field input::placeholder,
-.my-profile-form__field textarea::placeholder {
+.my-profile-form__field input::placeholder {
   color: var(--mc-label);
   font-weight: 400;
+}
+
+.my-profile-form__field textarea::placeholder {
+  color: var(--mc-label);
+  font-weight: 500;
 }
 
 .my-profile-form__field input:focus-visible,
@@ -412,6 +440,7 @@
 .my-profile-form__actions {
   display: flex;
   justify-content: flex-end;
+  gap: 12px;
 }
 
 .my-profile-btn {

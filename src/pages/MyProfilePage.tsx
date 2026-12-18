@@ -11,10 +11,7 @@ import { MarketingCalendarHeader } from '../components/marketing/MarketingCalend
 import { UserAvatar } from '../components/marketing/UserAvatar'
 import { FieldError } from '../forms/FieldError'
 import { useAppForm } from '../forms/useAppForm'
-import {
-  formatPasswordLastUpdated,
-  formatProfileLastUpdated,
-} from '../utils/relativeTime'
+import { formatPasswordLastUpdated } from '../utils/relativeTime'
 import {
   passwordFormSchema,
   profileFormSchema,
@@ -169,7 +166,6 @@ export function MyProfilePage() {
     }
   }
 
-  const profileUpdatedLabel = profile ? formatProfileLastUpdated(profile.updated_at) : null
   const passwordUpdatedLabel = formatPasswordLastUpdated(passwordLastUpdated)
 
   return (
@@ -184,9 +180,6 @@ export function MyProfilePage() {
           <p className="my-profile-page__subtitle">
             Review system access, modifications, and exports.
           </p>
-          {profileUpdatedLabel ? (
-            <p className="my-profile-page__meta">{profileUpdatedLabel}</p>
-          ) : null}
         </div>
       </div>
 
@@ -253,6 +246,7 @@ export function MyProfilePage() {
                 </div>
                 <hr className="my-profile-card__divider" />
                 <form
+                  id="edit-profile-form"
                   className="my-profile-form"
                   noValidate
                   onSubmit={handleProfileSubmit(onSaveProfile)}
@@ -299,7 +293,6 @@ export function MyProfilePage() {
                     <label htmlFor="bio">Bio</label>
                     <textarea
                       id="bio"
-                      rows={5}
                       placeholder="Tell us about yourself..."
                       aria-invalid={profileFormState.errors.bio ? true : undefined}
                       {...registerProfile('bio')}
@@ -316,17 +309,18 @@ export function MyProfilePage() {
                       {profileSaveMessage}
                     </p>
                   ) : null}
-                  <hr className="my-profile-card__divider my-profile-card__divider--faint" />
-                  <div className="my-profile-form__actions">
-                    <button
-                      type="submit"
-                      className="my-profile-btn my-profile-btn--primary"
-                      disabled={profileFormState.isSubmitting}
-                    >
-                      {profileFormState.isSubmitting ? 'Saving…' : 'Save'}
-                    </button>
-                  </div>
                 </form>
+                <hr className="my-profile-card__divider my-profile-card__divider--faint" />
+                <div className="my-profile-form__actions">
+                  <button
+                    type="submit"
+                    form="edit-profile-form"
+                    className="my-profile-btn my-profile-btn--primary"
+                    disabled={profileFormState.isSubmitting}
+                  >
+                    {profileFormState.isSubmitting ? 'Saving…' : 'Save'}
+                  </button>
+                </div>
               </section>
 
               <section className="my-profile-card" aria-labelledby="change-password-heading">
@@ -341,6 +335,7 @@ export function MyProfilePage() {
                 </div>
                 <hr className="my-profile-card__divider" />
                 <form
+                  id="change-password-form"
                   className="my-profile-form"
                   noValidate
                   onSubmit={handlePasswordSubmit(onChangePassword)}
@@ -364,15 +359,17 @@ export function MyProfilePage() {
                       placeholder="New Password"
                     />
                   </div>
-                  <ProfileField
-                    id="confirm_password"
-                    label="Confirm Password"
-                    error={passwordFormState.errors.confirm_password?.message}
-                    inputProps={registerPassword('confirm_password')}
-                    type="password"
-                    autoComplete="new-password"
-                    placeholder="Confirm Password"
-                  />
+                  <div className="my-profile-form__row">
+                    <ProfileField
+                      id="confirm_password"
+                      label="Confirm Password"
+                      error={passwordFormState.errors.confirm_password?.message}
+                      inputProps={registerPassword('confirm_password')}
+                      type="password"
+                      autoComplete="new-password"
+                      placeholder="Confirm Password"
+                    />
+                  </div>
                   {passwordSaveError ? (
                     <p className="my-profile-form__alert" role="alert">
                       {passwordSaveError}
@@ -383,17 +380,18 @@ export function MyProfilePage() {
                       {passwordSaveMessage}
                     </p>
                   ) : null}
-                  <hr className="my-profile-card__divider my-profile-card__divider--faint" />
-                  <div className="my-profile-form__actions">
-                    <button
-                      type="submit"
-                      className="my-profile-btn my-profile-btn--outline"
-                      disabled={passwordFormState.isSubmitting}
-                    >
-                      {passwordFormState.isSubmitting ? 'Updating…' : 'Change Password'}
-                    </button>
-                  </div>
                 </form>
+                <hr className="my-profile-card__divider my-profile-card__divider--faint" />
+                <div className="my-profile-form__actions">
+                  <button
+                    type="submit"
+                    form="change-password-form"
+                    className="my-profile-btn my-profile-btn--outline"
+                    disabled={passwordFormState.isSubmitting}
+                  >
+                    {passwordFormState.isSubmitting ? 'Updating…' : 'Change Password'}
+                  </button>
+                </div>
               </section>
             </div>
           </div>
