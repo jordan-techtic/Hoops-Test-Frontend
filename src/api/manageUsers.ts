@@ -36,7 +36,9 @@ export async function listManageUsers(
   params: ListManageUsersParams = {},
   signal?: AbortSignal,
 ): Promise<ManageUsersListResponse> {
-  return apiRequest<ManageUsersListResponse>(`/manage-users/users/${buildUsersQuery(params)}`, {
+  const query = buildUsersQuery(params)
+  const path = query ? `/manage-users/users/${query}` : '/manage-users/users/'
+  return apiRequest<ManageUsersListResponse>(path, {
     method: 'GET',
     signal,
   })
