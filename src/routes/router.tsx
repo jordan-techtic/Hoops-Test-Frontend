@@ -2,7 +2,9 @@ import { createBrowserRouter } from 'react-router-dom'
 import { RequireAuth } from '../auth/RequireAuth'
 import { AppLayout } from '../layouts/AppLayout'
 import { AppHomePage } from '../pages/AppHomePage'
+import { CalendarPage } from '../pages/CalendarPage'
 import { HomePage } from '../pages/HomePage'
+import { MyProfilePage } from '../pages/MyProfile'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { SignInPage } from '../pages/SignInPage'
 
@@ -23,5 +25,21 @@ export const router = createBrowserRouter([
       },
       { path: '*', element: <NotFoundPage /> },
     ],
+  },
+  {
+    path: '/my-profile',
+    element: (
+      <RequireAuth>
+        <MyProfilePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/calendar',
+    element: (
+      <RequireAuth>
+        <CalendarPage />
+      </RequireAuth>
+    ),
   },
 ])

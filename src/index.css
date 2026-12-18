@@ -278,6 +278,18 @@ img {
   border-color: var(--color-border-strong);
 }
 
+.btn--secondary {
+  background: transparent;
+  color: var(--color-text);
+  border-color: var(--color-border-strong);
+}
+
+.btn--secondary:hover:not(:disabled) {
+  background: var(--color-surface-muted);
+  border-color: var(--color-primary);
+  color: var(--color-text);
+}
+
 .form {
   display: grid;
   gap: var(--space-4);

@@ -121,4 +121,46 @@ export function logoutLocal(): void {
   resetRefreshQueue()
 }
 
+export type BlobRequestOptions = {
+  signal?: AbortSignal
+  accept?: string
+}
+
+export async function apiFetchBlob(
+  url: string,
+  options: BlobRequestOptions = {},
+): Promise<Blob> {
+  const accept = options.accept ?? 'image/*'
+  let accessToken = readAccessToken()
+
+  async function attempt(token: string | null) {
+    const headers: Record<string, string> = { Accept: accept }
+    if (token) {
+      headers.Authorization = `Bearer ${token}`
+    }
+    return fetch(url, {
+      method: 'GET',
+      credentials: 'include',
+      headers,
+      signal: options.signal,
+    })
+  }
+
+  let response = await attempt(accessToken)
+
+  if (response.status === 401 && readRefreshToken()) {
+    const newAccess = await enqueueRefresh()
+    if (newAccess) {
+      accessToken = newAccess
+      response = await attempt(accessToken)
+    }
+  }
+
+  if (!response.ok) {
+    throw await parseApiError(response)
+  }
+
+  return response.blob()
+}
+
 export { ApiError }
