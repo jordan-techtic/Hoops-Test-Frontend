@@ -96,6 +96,35 @@ describe('api client', () => {
     expect(readAccessToken()).toBe('access-b')
   })
 
+  it('does not retry with a new session after the original request session ends', async () => {
+    writeTokens('access-a', 'refresh-a')
+    const fetchMock = vi.mocked(fetch)
+    let resolveRefresh!: (value: Response) => void
+    const refreshPending = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve
+    })
+
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }))
+    fetchMock.mockImplementationOnce(() => refreshPending)
+
+    const inFlight = apiRequest('/auth/status/')
+
+    await vi.waitUntil(() => fetchMock.mock.calls.length >= 2)
+
+    logoutLocal()
+    writeTokens('access-b', 'refresh-b')
+
+    resolveRefresh(
+      new Response(JSON.stringify({ access: 'access-from-refresh' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    await expect(inFlight).rejects.toMatchObject({ status: 401 })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
   it('surfaces API errors from non-2xx responses', async () => {
     const fetchMock = vi.mocked(fetch)
     fetchMock.mockResolvedValueOnce(

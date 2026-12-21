@@ -17,6 +17,7 @@ describe('profileValuesToPatch', () => {
     )
 
     expect(patch).not.toHaveProperty('email')
+    expect(patch).not.toHaveProperty('role')
     expect(patch.first_name).toBe('Amy')
   })
 

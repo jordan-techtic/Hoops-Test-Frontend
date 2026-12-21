@@ -92,6 +92,20 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
+function manageUsersSearchFromRequest(input: RequestInfo | URL): string | null {
+  const href =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.href
+        : (input as Request).url
+  const url = new URL(href, 'http://127.0.0.1')
+  if (!url.pathname.startsWith('/api/manage-users/users/')) {
+    return null
+  }
+  return url.searchParams.get('search')
+}
+
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -165,22 +179,29 @@ describe('ManageUsers', () => {
     await screen.findByText('John Doe')
 
     fetchMock.mockImplementation(async (input) => {
-      const url = String(input)
-      if (url.includes('search=Emily')) {
+      const search = manageUsersSearchFromRequest(input)
+      if (search === 'Emily') {
         return jsonResponse({
           ...emptyList,
           results: [listPage1.results[1]],
           total: 1,
         })
       }
-      return jsonResponse(listPage1)
+      if (search !== null) {
+        return jsonResponse(listPage1)
+      }
+      return jsonResponse(profilePayload)
     })
 
-    await user.type(screen.getByPlaceholderText(/search users/i), 'Emily')
+    const searchField = screen.getByPlaceholderText(/search users/i)
+    await user.click(searchField)
+    await user.paste('Emily')
     await vi.advanceTimersByTimeAsync(350)
 
-    expect(await screen.findByText('Emily Watson')).toBeInTheDocument()
-    expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('Emily Watson')).toBeInTheDocument()
+      expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    })
   })
 
   it('paginates while keeping filters', async () => {
@@ -291,18 +312,24 @@ describe('ManageUsers', () => {
       if (url.includes('/status/') && init?.method === 'PATCH') {
         return patchPending
       }
-      if (url.includes('search=Emily')) {
+      const search = manageUsersSearchFromRequest(input)
+      if (search === 'Emily') {
         return jsonResponse({
           ...emptyList,
           results: [listPage1.results[1]],
           total: 1,
         })
       }
-      return jsonResponse(listPage1)
+      if (search !== null) {
+        return jsonResponse(listPage1)
+      }
+      return jsonResponse(profilePayload)
     })
 
     void user.click(screen.getByRole('switch', { name: /john doe account active/i }))
-    await user.type(screen.getByPlaceholderText(/search users/i), 'Emily')
+    const searchField = screen.getByPlaceholderText(/search users/i)
+    await user.click(searchField)
+    await user.paste('Emily')
     await vi.advanceTimersByTimeAsync(350)
     expect(await screen.findByText('Emily Watson')).toBeInTheDocument()
 
@@ -372,5 +399,57 @@ describe('ManageUsers', () => {
       'You cannot disable your own account.',
     )
     expect(activeSwitch).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('removes a deactivated user under the Active filter and reports refresh failure separately', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+    const activeOnlyJohn: ManageUsersListResponse = {
+      ...listPage1,
+      results: [listPage1.results[0]],
+      total: 1,
+    }
+
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(listPage1),
+    ])
+
+    renderPage()
+    await screen.findByText('John Doe')
+
+    let activeListLoads = 0
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/status/') && init?.method === 'PATCH') {
+        return jsonResponse({ id: 1, status: 'inactive' })
+      }
+      if (url.includes('manage-users/users') && !url.includes('/status/')) {
+        if (url.includes('status=active')) {
+          activeListLoads += 1
+          if (activeListLoads === 1) {
+            return jsonResponse(activeOnlyJohn)
+          }
+          return jsonResponse({ detail: 'User list retrieval failed.', code: 'server_error' }, 500)
+        }
+        return jsonResponse(listPage1)
+      }
+      return jsonResponse(profilePayload)
+    })
+
+    await user.click(screen.getByRole('button', { name: /status: all/i }))
+    await user.click(screen.getByRole('option', { name: /^active$/i }))
+    await waitFor(() => {
+      expect(screen.getByText('John Doe')).toBeInTheDocument()
+      expect(screen.queryByText('Emily Watson')).not.toBeInTheDocument()
+    })
+
+    await user.click(screen.getByRole('switch', { name: /john doe account active/i }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Account access turned off.')
+    await waitFor(() => {
+      expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    })
+    expect(screen.getByRole('alert')).toHaveTextContent(/could not refresh the user list/i)
   })
 })

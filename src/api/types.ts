@@ -44,7 +44,6 @@ export type ProfilePatchBody = {
   last_name?: string
   email?: string
   phone?: string
-  role?: string
   bio?: string
 }
 
@@ -110,4 +109,76 @@ export type UserStatusPatchBody = {
 export type UserStatusPatchResponse = {
   id: number
   status: ManageUserStatus
+}
+
+export type CalendarActivityType = 'content' | 'promotion' | 'focus'
+
+export type CalendarActivity = {
+  id: string
+  title: string
+  start_date: string
+  end_date: string | null
+  campaign_code: string
+  activity_type: CalendarActivityType
+}
+
+export type CalendarActivitiesResponse = {
+  count: number
+  results: CalendarActivity[]
+}
+
+export type CalendarActivitiesQuery = {
+  start: string
+  end: string
+  activity_type?: 'content'
+}
+
+export type CalendarObservance = {
+  id: string
+  name: string
+  date: string
+}
+
+export type CalendarOverlay = {
+  id: string
+  label: string
+  color: string
+  start_date: string
+  end_date: string
+}
+
+export type CalendarAnnotationsResponse = {
+  observances: CalendarObservance[]
+  overlays: CalendarOverlay[]
+}
+
+export type CalendarAnnotationsQuery = {
+  start_date: string
+  end_date: string
+}
+
+export type CalendarMoneyMetric = {
+  amount: string
+  currency: string
+}
+
+export type CalendarPercentMetric = {
+  value: string
+  unit: 'percent'
+}
+
+export type CalendarActivityDetailFields = {
+  event: string | null
+  event_cover_url: string | null
+  description: string | null
+  ab_testing: string | null
+  disabled: boolean | null
+  active_subscribers: number | null
+  estimated_recipients: number | null
+  estimated_revenue: CalendarMoneyMetric | null
+  conversion_metric: CalendarPercentMetric | null
+}
+
+export type CalendarActivityDetailResponse = CalendarActivity & {
+  detail: CalendarActivityDetailFields
 }

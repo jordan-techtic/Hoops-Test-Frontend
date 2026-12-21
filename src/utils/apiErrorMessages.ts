@@ -14,14 +14,7 @@ const FIELD_DISPLAY_NAMES: Record<string, string> = {
  * Turns flattened API validation messages (e.g. `current_password: Incorrect password.`)
  * into text suitable for forms.
  */
-export function humanizeApiErrorMessage(message: string): string {
-  const trimmed = message.trim()
-  const match = /^([a-zA-Z_][\w]*):\s*(.+)$/s.exec(trimmed)
-  if (!match) {
-    return trimmed
-  }
-
-  const [, field, detail] = match
+function humanizeSingleFieldMessage(field: string, detail: string): string {
   const detailTrimmed = detail.trim()
 
   if (field === 'current_password' || field === 'new_password' || field === 'confirm_password') {
@@ -36,4 +29,22 @@ export function humanizeApiErrorMessage(message: string): string {
       .join(' ')
 
   return `${label}: ${detailTrimmed}`
+}
+
+export function humanizeApiErrorMessage(message: string): string {
+  const trimmed = message.trim()
+  const segments = trimmed.split(/\s+(?=[a-zA-Z_][\w]*:)/)
+  if (segments.length === 0) {
+    return trimmed
+  }
+
+  const humanized = segments.map((segment) => {
+    const match = /^([a-zA-Z_][\w]*):\s*(.+)$/s.exec(segment.trim())
+    if (!match) {
+      return segment.trim()
+    }
+    return humanizeSingleFieldMessage(match[1], match[2])
+  })
+
+  return humanized.join(' ')
 }

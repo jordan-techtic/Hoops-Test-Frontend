@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -148,6 +148,21 @@ describe('MyProfilePage', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Profile retrieval failed.')
     expect(screen.queryByText('Amy Morse')).not.toBeInTheDocument()
+  })
+
+  it('shows role as read-only in the edit form', async () => {
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(passwordMeta),
+    ])
+
+    renderPage()
+    await screen.findByDisplayValue('Amy')
+
+    expect(screen.queryByRole('textbox', { name: /^role$/i })).not.toBeInTheDocument()
+    const editForm = document.getElementById('edit-profile-form')
+    expect(editForm).not.toBeNull()
+    expect(within(editForm!).getByText('Senior Campaign Lead')).toBeInTheDocument()
   })
 
   it('saves profile changes', async () => {

@@ -32,6 +32,15 @@ type ListState =
   | { kind: 'empty'; data: ManageUsersListResponse }
   | { kind: 'error'; message: string }
 
+function manageUsersQueriesEqual(a: ManageUsersListQuery, b: ManageUsersListQuery): boolean {
+  return (
+    (a.search ?? '').trim() === (b.search ?? '').trim() &&
+    (a.role ?? '') === (b.role ?? '') &&
+    (a.status ?? '') === (b.status ?? '') &&
+    (a.page ?? 1) === (b.page ?? 1)
+  )
+}
+
 function displayFullName(user: ManageUserRow): string {
   return `${user.first_name} ${user.last_name}`.trim()
 }
@@ -87,6 +96,7 @@ export function ManageUsers() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [statusMessageKind, setStatusMessageKind] = useState<'success' | 'error'>('success')
+  const [listRefreshError, setListRefreshError] = useState<string | null>(null)
   const [statusSaving, setStatusSaving] = useState<Record<number, boolean>>({})
 
   const listGeneration = useRef(0)
@@ -136,13 +146,23 @@ export function ManageUsers() {
   const loadUsers = useCallback(
     async (signal?: AbortSignal) => {
       const generation = ++listGeneration.current
+      const querySnapshot = { ...queryRef.current }
       setListState({ kind: 'loading' })
 
       try {
-        const data = await fetchManageUsersList(queryRef.current, signal)
+        const data = await fetchManageUsersList(querySnapshot, signal)
+        if (
+          generation !== listGeneration.current ||
+          !manageUsersQueriesEqual(querySnapshot, queryRef.current)
+        ) {
+          return
+        }
         applyListResponse(data, generation)
       } catch (error: unknown) {
         if (signal?.aborted || generation !== listGeneration.current) {
+          return
+        }
+        if (!manageUsersQueriesEqual(querySnapshot, queryRef.current)) {
           return
         }
         const message =
@@ -154,21 +174,36 @@ export function ManageUsers() {
   )
 
   const syncListAfterMutation = useCallback(async () => {
-    const generation = listGeneration.current
-    let query = { ...queryRef.current }
+    const generation = ++listGeneration.current
+    const querySnapshot = { ...queryRef.current }
+    let query = { ...querySnapshot }
+
+    const applyIfCurrent = (data: ManageUsersListResponse) => {
+      if (
+        generation !== listGeneration.current ||
+        !manageUsersQueriesEqual(querySnapshot, queryRef.current)
+      ) {
+        return false
+      }
+      applyListResponse(data, generation)
+      return true
+    }
 
     const fetchForQuery = async (activeQuery: ManageUsersListQuery) => {
       return fetchManageUsersList(activeQuery)
     }
 
     try {
-      let data = await fetchForQuery(query)
-      if (generation !== listGeneration.current) {
+      const data = await fetchForQuery(query)
+      if (applyIfCurrent(data)) {
         return
       }
-      applyListResponse(data, generation)
+      return
     } catch (error: unknown) {
-      if (generation !== listGeneration.current) {
+      if (
+        generation !== listGeneration.current ||
+        !manageUsersQueriesEqual(querySnapshot, queryRef.current)
+      ) {
         return
       }
       if (
@@ -183,16 +218,22 @@ export function ManageUsers() {
           queryRef.current = query
           try {
             const data = await fetchForQuery(query)
-            if (generation !== listGeneration.current) {
+            if (applyIfCurrent(data)) {
               return
             }
-            applyListResponse(data, generation)
             return
-          } catch {
-            return
+          } catch (retryError: unknown) {
+            if (
+              generation !== listGeneration.current ||
+              !manageUsersQueriesEqual(querySnapshot, queryRef.current)
+            ) {
+              return
+            }
+            throw retryError
           }
         }
       }
+      throw error
     }
   }, [applyListResponse])
 
@@ -223,6 +264,7 @@ export function ManageUsers() {
   const handleStatusToggle = async (user: ManageUserRow) => {
     const nextStatus: ManageUserStatus = user.status === 'active' ? 'inactive' : 'active'
     setStatusMessage(null)
+    setListRefreshError(null)
     setStatusSaving((prev) => ({ ...prev, [user.id]: true }))
 
     const pageBeforeToggle =
@@ -245,10 +287,19 @@ export function ManageUsers() {
           return prev
         }
         const savedStatus = patchResponse.status
-        const updatedResults = prev.data.results.map((row) =>
+        let updatedResults = prev.data.results.map((row) =>
           row.id === user.id ? { ...row, status: savedStatus } : row,
         )
-        return { kind: 'ready', data: { ...prev.data, results: updatedResults } }
+        let total = prev.data.total
+        if (statusFilter && savedStatus !== statusFilter) {
+          const removed = updatedResults.some((row) => row.id === user.id)
+          updatedResults = updatedResults.filter((row) => row.id !== user.id)
+          if (removed) {
+            total = Math.max(0, total - 1)
+          }
+        }
+        const nextKind = updatedResults.length === 0 ? 'empty' : 'ready'
+        return { kind: nextKind, data: { ...prev.data, results: updatedResults, total } }
       })
 
       if (
@@ -262,7 +313,13 @@ export function ManageUsers() {
         queryRef.current = { ...queryRef.current, page: newPage }
       }
 
-      await syncListAfterMutation()
+      try {
+        await syncListAfterMutation()
+      } catch {
+        setListRefreshError(
+          'Could not refresh the user list. Your change was saved—try changing filters or reloading the page.',
+        )
+      }
     } catch (error: unknown) {
       setStatusSaving((prev) => ({ ...prev, [user.id]: false }))
       const message =
@@ -364,6 +421,11 @@ export function ManageUsers() {
           role={statusMessageKind === 'success' ? 'status' : 'alert'}
         >
           {statusMessage}
+        </p>
+      ) : null}
+      {listRefreshError ? (
+        <p className="manage-users-page__banner manage-users-page__banner--error" role="alert">
+          {listRefreshError}
         </p>
       ) : null}
 

@@ -1,5 +1,10 @@
 import { ApiError } from './errors'
 import {
+  getPreviewCalendarActivities,
+  getPreviewCalendarActivityDetail,
+  getPreviewCalendarAnnotations,
+} from './previewCalendarData'
+import {
   applyPreviewProfilePatch,
   getPreviewManageUsersList,
   getPreviewPasswordLastUpdated,
@@ -18,8 +23,16 @@ type PreviewRequest = {
   body?: unknown
 }
 
+function stripQueryString(path: string): string {
+  const queryIndex = path.indexOf('?')
+  return queryIndex === -1 ? path : path.slice(0, queryIndex)
+}
+
+export { stripQueryString }
+
 function normalizePath(path: string): string {
-  const withLeading = path.startsWith('/') ? path : `/${path}`
+  const withoutQuery = stripQueryString(path)
+  const withLeading = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`
   return withLeading.endsWith('/') ? withLeading : `${withLeading}/`
 }
 
@@ -33,7 +46,7 @@ function handlePreviewProfilePatch(body: unknown) {
   }
 
   const patch = body as ProfilePatchBody
-  const allowed = new Set(['first_name', 'last_name', 'email', 'phone', 'role', 'bio'])
+  const allowed = new Set(['first_name', 'last_name', 'email', 'phone', 'bio'])
   for (const key of Object.keys(patch)) {
     if (!allowed.has(key)) {
       throw new ApiError(400, `Unknown field: ${key}`, 'invalid')
@@ -120,7 +133,53 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
     return handlePreviewUserStatus(statusMatch[1], options.body) as T
   }
 
+  if (normalized === '/calendar/activities/' && method === 'GET') {
+    return handlePreviewCalendarActivities(path) as T
+  }
+
+  if (normalized === '/calendar/annotations/' && method === 'GET') {
+    return handlePreviewCalendarAnnotations(path) as T
+  }
+
+  const activityDetailMatch = stripQueryString(path).match(/^\/calendar\/activities\/([^/]+)\/?$/)
+  if (activityDetailMatch && method === 'GET') {
+    return handlePreviewActivityDetail(activityDetailMatch[1]) as T
+  }
+
   return undefined
+}
+
+function handlePreviewActivityDetail(activityIdRaw: string) {
+  const activityId = decodeURIComponent(activityIdRaw)
+  const detail = getPreviewCalendarActivityDetail(activityId)
+  if (!detail) {
+    throw new ApiError(404, 'Not found.', 'not_found')
+  }
+  return detail
+}
+
+function handlePreviewCalendarActivities(path: string) {
+  const params = parseQueryFromPath(path)
+  const start = params.get('start') ?? ''
+  const end = params.get('end') ?? ''
+  const activityType = params.get('activity_type')
+  if (!start || !end) {
+    throw new ApiError(400, 'start: This field is required.', 'invalid')
+  }
+  if (activityType && activityType !== 'content') {
+    throw new ApiError(400, 'Unsupported activity_type.', 'invalid')
+  }
+  return getPreviewCalendarActivities(start, end, activityType === 'content' ? 'content' : undefined)
+}
+
+function handlePreviewCalendarAnnotations(path: string) {
+  const params = parseQueryFromPath(path)
+  const startDate = params.get('start_date') ?? ''
+  const endDate = params.get('end_date') ?? ''
+  if (!startDate || !endDate) {
+    throw new ApiError(400, 'start_date: This field is required.', 'invalid')
+  }
+  return getPreviewCalendarAnnotations(startDate, endDate)
 }
 
 function parseQueryFromPath(path: string): URLSearchParams {

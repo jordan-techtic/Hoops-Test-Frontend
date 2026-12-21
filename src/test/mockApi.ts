@@ -1,5 +1,8 @@
 import type {
   AuthStatusResponse,
+  CalendarActivitiesResponse,
+  CalendarActivityDetailResponse,
+  CalendarAnnotationsResponse,
   HealthResponse,
   ManageUsersListResponse,
   PasswordLastUpdatedResponse,
@@ -22,7 +25,7 @@ export const mockUserProfile: ProfileResponse = {
   last_name: 'Rivera',
   email: 'sam.rivera@calendarflow.io',
   phone: '+01 54545 45454',
-  role: 'Senior Campaign Lead',
+  role: 'Marketing Team Member',
   bio: 'Pacific Northwest fruit enthusiast.',
   avatar_url: null,
   organization_access: [{ name: 'Enterprise Partner' }],
@@ -31,6 +34,59 @@ export const mockUserProfile: ProfileResponse = {
 
 export const mockPasswordLastUpdated: PasswordLastUpdatedResponse = {
   last_changed_at: '2025-08-18T12:00:00.000Z',
+}
+
+export const mockCalendarActivities: CalendarActivitiesResponse = {
+  count: 1,
+  results: [
+    {
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      title: 'Harvest newsletter teaser',
+      start_date: '2026-09-03',
+      end_date: null,
+      campaign_code: 'C3-M9-Y26',
+      activity_type: 'content',
+    },
+  ],
+}
+
+export const mockCalendarAnnotations: CalendarAnnotationsResponse = {
+  observances: [
+    {
+      id: 'obs-labor-day',
+      name: 'Labor Day',
+      date: '2026-09-07',
+    },
+  ],
+  overlays: [
+    {
+      id: 'overlay-world-cup',
+      label: 'World Cup',
+      color: '#76AB55',
+      start_date: '2026-09-01',
+      end_date: '2026-09-30',
+    },
+  ],
+}
+
+export const mockCalendarActivityDetail: CalendarActivityDetailResponse = {
+  id: '550e8400-e29b-41d4-a716-446655440000',
+  title: 'Harvest newsletter teaser',
+  start_date: '2026-09-03',
+  end_date: '2026-09-09',
+  campaign_code: 'C3-M9-Y26',
+  activity_type: 'content',
+  detail: {
+    event: null,
+    event_cover_url: null,
+    description: null,
+    ab_testing: null,
+    disabled: null,
+    active_subscribers: null,
+    estimated_recipients: null,
+    estimated_revenue: null,
+    conversion_metric: null,
+  },
 }
 
 export const mockManageUsersList: ManageUsersListResponse = {
@@ -80,6 +136,9 @@ function parseUrl(input: RequestInfo | URL): URL {
   return new URL(input.url)
 }
 
+const activityDetailPathPattern =
+  /^\/api\/calendar\/activities\/[^/]+\/$/
+
 export function createContractFetchMock(): typeof fetch {
   return async (input, init) => {
     const url = parseUrl(input)
@@ -90,6 +149,14 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockHealthResponse)
     }
 
+    if (path === '/api/auth/token/' && method === 'POST') {
+      return jsonResponse({ access: 'mock-access', refresh: 'mock-refresh' })
+    }
+
+    if (path === '/api/auth/token/refresh/' && method === 'POST') {
+      return jsonResponse({ access: 'mock-access-refreshed' })
+    }
+
     if (path === '/api/auth/status/' && method === 'GET') {
       return jsonResponse(mockAuthStatus)
     }
@@ -98,12 +165,28 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockUserProfile)
     }
 
+    if (path === '/api/me/profile/' && method === 'PATCH') {
+      return jsonResponse(mockUserProfile)
+    }
+
     if (path === '/api/me/password/last-updated/' && method === 'GET') {
       return jsonResponse(mockPasswordLastUpdated)
     }
 
-    if (path.startsWith('/api/manage-users/users/') && method === 'GET') {
+    if (path === '/api/manage-users/users/' && method === 'GET') {
       return jsonResponse(mockManageUsersList)
+    }
+
+    if (path === '/api/calendar/activities/' && method === 'GET') {
+      return jsonResponse(mockCalendarActivities)
+    }
+
+    if (path === '/api/calendar/annotations/' && method === 'GET') {
+      return jsonResponse(mockCalendarAnnotations)
+    }
+
+    if (activityDetailPathPattern.test(path) && method === 'GET') {
+      return jsonResponse(mockCalendarActivityDetail)
     }
 
     if (path.startsWith('/api/media/private/avatars/') && method === 'GET') {

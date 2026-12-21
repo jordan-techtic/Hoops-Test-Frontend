@@ -66,7 +66,7 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
           </div>
         </div>
         <div className="mc-header__actions">
-          <Link className="mc-header__calendar-btn" to="/app">
+          <Link className="mc-header__calendar-btn" to="/calendar/week">
             oPEN CALANDER
           </Link>
           <div className="mc-header__account">
@@ -110,6 +110,22 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
                   onClick={() => setMenuOpen(false)}
                 >
                   My Profile
+                </Link>
+                <Link
+                  className="mc-header__menu-item"
+                  role="menuitem"
+                  to="/calendar/week"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Week calendar
+                </Link>
+                <Link
+                  className="mc-header__menu-item"
+                  role="menuitem"
+                  to="/calendar/year"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Annual calendar
                 </Link>
                 {canManageUsers ? (
                   <Link
