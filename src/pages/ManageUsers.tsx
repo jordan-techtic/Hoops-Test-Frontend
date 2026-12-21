@@ -32,6 +32,15 @@ type ListState =
   | { kind: 'empty'; data: ManageUsersListResponse }
   | { kind: 'error'; message: string }
 
+function manageUsersQueriesEqual(a: ManageUsersListQuery, b: ManageUsersListQuery): boolean {
+  return (
+    (a.search ?? '').trim() === (b.search ?? '').trim() &&
+    (a.role ?? '') === (b.role ?? '') &&
+    (a.status ?? '') === (b.status ?? '') &&
+    (a.page ?? 1) === (b.page ?? 1)
+  )
+}
+
 function displayFullName(user: ManageUserRow): string {
   return `${user.first_name} ${user.last_name}`.trim()
 }
@@ -136,13 +145,23 @@ export function ManageUsers() {
   const loadUsers = useCallback(
     async (signal?: AbortSignal) => {
       const generation = ++listGeneration.current
+      const querySnapshot = { ...queryRef.current }
       setListState({ kind: 'loading' })
 
       try {
-        const data = await fetchManageUsersList(queryRef.current, signal)
+        const data = await fetchManageUsersList(querySnapshot, signal)
+        if (
+          generation !== listGeneration.current ||
+          !manageUsersQueriesEqual(querySnapshot, queryRef.current)
+        ) {
+          return
+        }
         applyListResponse(data, generation)
       } catch (error: unknown) {
         if (signal?.aborted || generation !== listGeneration.current) {
+          return
+        }
+        if (!manageUsersQueriesEqual(querySnapshot, queryRef.current)) {
           return
         }
         const message =

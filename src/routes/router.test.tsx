@@ -124,4 +124,46 @@ describe('application routes', () => {
     expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
     expect(consoleError).not.toHaveBeenCalled()
   })
+
+  it('loads calendar screens from contract activity and annotation endpoints', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date(2026, 8, 3))
+    authState.status = 'authenticated'
+
+    try {
+      renderRoute('/calendar/year')
+      await screen.findByRole('heading', { name: /2025-2026/i })
+
+      const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>
+      const requestedPaths = fetchMock.mock.calls.map((call) => {
+        const input = call[0] as RequestInfo | URL
+        if (typeof input === 'string') {
+          return new URL(input).pathname + new URL(input).search
+        }
+        if (input instanceof URL) {
+          return input.pathname + input.search
+        }
+        return new URL((input as Request).url).pathname + new URL((input as Request).url).search
+      })
+
+      expect(
+        requestedPaths.some(
+          (entry) =>
+            entry.startsWith('/api/calendar/activities/?') &&
+            entry.includes('start=2026-01-01') &&
+            entry.includes('end=2026-12-31'),
+        ),
+      ).toBe(true)
+      expect(
+        requestedPaths.some(
+          (entry) =>
+            entry.startsWith('/api/calendar/annotations/?') &&
+            entry.includes('start_date=2026-01-01') &&
+            entry.includes('end_date=2026-12-31'),
+        ),
+      ).toBe(true)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

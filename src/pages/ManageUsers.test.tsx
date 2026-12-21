@@ -92,6 +92,20 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
+function manageUsersSearchFromRequest(input: RequestInfo | URL): string | null {
+  const href =
+    typeof input === 'string'
+      ? input
+      : input instanceof URL
+        ? input.href
+        : (input as Request).url
+  const url = new URL(href, 'http://127.0.0.1')
+  if (!url.pathname.startsWith('/api/manage-users/users/')) {
+    return null
+  }
+  return url.searchParams.get('search')
+}
+
 function renderPage() {
   return render(
     <MemoryRouter>
@@ -165,22 +179,29 @@ describe('ManageUsers', () => {
     await screen.findByText('John Doe')
 
     fetchMock.mockImplementation(async (input) => {
-      const url = String(input)
-      if (url.includes('search=Emily')) {
+      const search = manageUsersSearchFromRequest(input)
+      if (search === 'Emily') {
         return jsonResponse({
           ...emptyList,
           results: [listPage1.results[1]],
           total: 1,
         })
       }
-      return jsonResponse(listPage1)
+      if (search !== null) {
+        return jsonResponse(listPage1)
+      }
+      return jsonResponse(profilePayload)
     })
 
-    await user.type(screen.getByPlaceholderText(/search users/i), 'Emily')
+    const searchField = screen.getByPlaceholderText(/search users/i)
+    await user.click(searchField)
+    await user.paste('Emily')
     await vi.advanceTimersByTimeAsync(350)
 
-    expect(await screen.findByText('Emily Watson')).toBeInTheDocument()
-    expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getByText('Emily Watson')).toBeInTheDocument()
+      expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    })
   })
 
   it('paginates while keeping filters', async () => {
@@ -291,18 +312,24 @@ describe('ManageUsers', () => {
       if (url.includes('/status/') && init?.method === 'PATCH') {
         return patchPending
       }
-      if (url.includes('search=Emily')) {
+      const search = manageUsersSearchFromRequest(input)
+      if (search === 'Emily') {
         return jsonResponse({
           ...emptyList,
           results: [listPage1.results[1]],
           total: 1,
         })
       }
-      return jsonResponse(listPage1)
+      if (search !== null) {
+        return jsonResponse(listPage1)
+      }
+      return jsonResponse(profilePayload)
     })
 
     void user.click(screen.getByRole('switch', { name: /john doe account active/i }))
-    await user.type(screen.getByPlaceholderText(/search users/i), 'Emily')
+    const searchField = screen.getByPlaceholderText(/search users/i)
+    await user.click(searchField)
+    await user.paste('Emily')
     await vi.advanceTimersByTimeAsync(350)
     expect(await screen.findByText('Emily Watson')).toBeInTheDocument()
 
