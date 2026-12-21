@@ -100,6 +100,31 @@ describe('application routes', () => {
     vi.unstubAllGlobals()
   })
 
+  it('renders every application route against contract-shaped API mocks', async () => {
+    const routes: Array<{ path: string; heading: RegExp; auth: 'authenticated' | 'unauthenticated' }> =
+      [
+        { path: '/', heading: /^my profile$/i, auth: 'authenticated' },
+        { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' },
+        { path: '/app', heading: /^my profile$/i, auth: 'authenticated' },
+        { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' },
+        { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' },
+        { path: '/calendar/week', heading: /week calendar/i, auth: 'authenticated' },
+        { path: '/calendar/year', heading: /annual calendar/i, auth: 'authenticated' },
+        { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' },
+      ]
+
+    for (const { path, heading, auth } of routes) {
+      authState.status = auth
+      authState.canManageUsers = auth === 'authenticated'
+      const { unmount } = renderRoute(path)
+      expect(
+        await screen.findByRole('heading', { name: heading, hidden: true }),
+      ).toBeInTheDocument()
+      expect(consoleError).not.toHaveBeenCalled()
+      unmount()
+    }
+  })
+
   it.each([
     { path: '/', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' as const },
