@@ -1,0 +1,160 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { writeTokens } from '../auth/tokenStorage'
+import { logoutLocal, apiRequest, loginWithPassword } from '../api/client'
+import {
+  fetchCalendarActivities,
+  fetchCalendarActivityDetail,
+  fetchCalendarAnnotations,
+} from '../api/calendar'
+import { fetchHealth } from '../api/health'
+import {
+  fetchManageUsersList,
+  patchManageUserStatus,
+  submitUserInvitation,
+} from '../api/manageUsers'
+import {
+  changeMyPassword,
+  fetchMyProfile,
+  fetchPasswordLastUpdated,
+  patchMyProfile,
+} from '../api/profile'
+import { createContractFetchMock } from './mockApi'
+
+vi.mock('../config/env', () => ({
+  isDesignPreview: () => false,
+  getApiBaseUrl: () => 'http://127.0.0.1:8000',
+  getApiRoot: () => 'http://127.0.0.1:8000/api',
+}))
+
+const API = 'http://127.0.0.1:8000/api'
+
+function lastFetchCall() {
+  const calls = vi.mocked(fetch).mock.calls
+  return calls[calls.length - 1]
+}
+
+describe('frontend API contract wiring', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(createContractFetchMock()))
+    logoutLocal()
+    writeTokens('contract-access-token', 'contract-refresh-token')
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    logoutLocal()
+  })
+
+  it('GET /health/ without auth', async () => {
+    await fetchHealth()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/health/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({ method: 'GET' })
+    expect(lastFetchCall()?.[1]?.headers).not.toHaveProperty('Authorization')
+  })
+
+  it('POST /auth/token/ with credentials and no Bearer', async () => {
+    logoutLocal()
+    await loginWithPassword('marketing.user', 'secret')
+    expect(lastFetchCall()?.[0]).toBe(`${API}/auth/token/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ username: 'marketing.user', password: 'secret' }),
+    })
+    const headers = lastFetchCall()?.[1]?.headers as Record<string, string>
+    expect(headers.Authorization).toBeUndefined()
+  })
+
+  it('GET /auth/status/ with Bearer', async () => {
+    await apiRequest('/auth/status/', { method: 'GET' })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/auth/status/`)
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
+  })
+
+  it('GET /me/profile/ with Bearer', async () => {
+    await fetchMyProfile()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/me/profile/`)
+  })
+
+  it('PATCH /me/profile/ with JSON body', async () => {
+    await patchMyProfile({ first_name: 'Sam' })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/me/profile/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ first_name: 'Sam' }),
+    })
+  })
+
+  it('GET /me/password/last-updated/', async () => {
+    await fetchPasswordLastUpdated()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/me/password/last-updated/`)
+  })
+
+  it('POST /me/password/ with change payload', async () => {
+    await changeMyPassword({
+      current_password: 'old',
+      new_password: 'NewValidPass1!',
+      confirm_password: 'NewValidPass1!',
+    })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/me/password/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({ method: 'POST' })
+  })
+
+  it('GET /manage-users/users/ with optional query params', async () => {
+    await fetchManageUsersList({ search: 'Jane', role: 'Admin', status: 'active', page: 2 })
+    expect(lastFetchCall()?.[0]).toBe(
+      `${API}/manage-users/users/?search=Jane&role=Admin&status=active&page=2`,
+    )
+  })
+
+  it('POST /manage-users/invitations/', async () => {
+    await submitUserInvitation('new@company.com')
+    expect(lastFetchCall()?.[0]).toBe(`${API}/manage-users/invitations/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ email: 'new@company.com' }),
+    })
+  })
+
+  it('PATCH /manage-users/users/{id}/status/', async () => {
+    await patchManageUserStatus(12, { status: 'inactive' })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/manage-users/users/12/status/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ status: 'inactive' }),
+    })
+  })
+
+  it('GET /calendar/activities/?start=&end= inclusive range', async () => {
+    await fetchCalendarActivities({ start: '2026-01-01', end: '2026-12-31' })
+    expect(lastFetchCall()?.[0]).toBe(
+      `${API}/calendar/activities/?start=2026-01-01&end=2026-12-31`,
+    )
+  })
+
+  it('GET /calendar/activities/?activity_type=content', async () => {
+    await fetchCalendarActivities({
+      start: '2026-09-01',
+      end: '2026-09-30',
+      activity_type: 'content',
+    })
+    expect(lastFetchCall()?.[0]).toBe(
+      `${API}/calendar/activities/?start=2026-09-01&end=2026-09-30&activity_type=content`,
+    )
+  })
+
+  it('GET /calendar/activities/{id}/', async () => {
+    await fetchCalendarActivityDetail('aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee')
+    expect(lastFetchCall()?.[0]).toBe(
+      `${API}/calendar/activities/aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee/`,
+    )
+  })
+
+  it('GET /calendar/annotations/?start_date=&end_date=', async () => {
+    await fetchCalendarAnnotations({ start_date: '2026-01-01', end_date: '2026-12-31' })
+    expect(lastFetchCall()?.[0]).toBe(
+      `${API}/calendar/annotations/?start_date=2026-01-01&end_date=2026-12-31`,
+    )
+  })
+})

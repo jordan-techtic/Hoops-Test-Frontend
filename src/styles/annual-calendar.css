@@ -1,0 +1,384 @@
+.annual-calendar-page .wc-toolbar__today {
+  display: none;
+}
+
+.annual-calendar-page .wc-toolbar__count {
+  display: none;
+}
+
+.annual-calendar-page .wc-grid-wrap {
+  gap: 20px;
+  align-items: flex-start;
+}
+
+.annual-calendar-page .wc-overlays {
+  padding-top: 34px;
+}
+
+.ac-annual-scroll {
+  flex: 1;
+  min-width: 0;
+}
+
+.ac-annual-grid .wc-grid__body {
+  display: block;
+}
+
+.ac-month-block {
+  margin-bottom: 0;
+}
+
+.ac-month-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 0 10px 24px;
+  background: #f2f1dd;
+  border-bottom: 1px solid #e2d9d0;
+  color: #a21d35;
+  font-family: 'Onest', system-ui, sans-serif;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ac-month-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: #e2d9d0;
+}
+
+.ac-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(26 32 44 / 0.58);
+}
+
+.ac-overlay-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: min(652px, 100%);
+  height: 100%;
+  padding: 30px;
+  overflow-y: auto;
+  border-left: 1px solid #e2d9d0;
+  background: #ffffff;
+  box-shadow: -6px 0 24px rgb(0 0 0 / 0.15);
+}
+
+.ac-overlay__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.ac-overlay__type-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #a21d35;
+  border-radius: 100px;
+  background: #fcf3f4;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #a21d35;
+}
+
+.ac-overlay__type-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a21d35;
+}
+
+.ac-overlay__close {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: #fff9f3;
+  cursor: pointer;
+}
+
+.ac-overlay__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-overlay__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #231f20;
+}
+
+.ac-overlay__description {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.ac-overlay__rule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+.ac-overlay__hero {
+  display: flex;
+  gap: 30px;
+  align-items: center;
+}
+
+.ac-overlay__cover {
+  flex-shrink: 0;
+  width: 194px;
+  height: 297px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+
+.ac-overlay__cover--empty {
+  background: #f3f4f6;
+}
+
+.ac-overlay__meta {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.ac-overlay__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ac-overlay__field-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #686868;
+}
+
+.ac-overlay__field-value {
+  font-size: 14px;
+  font-weight: 500;
+  color: #231f20;
+}
+
+.ac-overlay__meta-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.ac-overlay__inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ac-overlay__klaviyo {
+  padding: 16px;
+  border: 1px solid #a21d35;
+  border-radius: 8px;
+  background: #fcf3f4;
+}
+
+.ac-overlay__klaviyo-title {
+  margin: 0 0 12px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #a21d35;
+  text-transform: none;
+}
+
+.ac-overlay__klaviyo-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-overlay__klaviyo-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+  color: #686868;
+}
+
+.ac-overlay__klaviyo-value {
+  font-weight: 600;
+  color: #231f20;
+}
+
+.ac-overlay__klaviyo-value--muted {
+  font-weight: 600;
+  color: #686868;
+}
+
+.ac-overlay__pill {
+  display: inline-flex;
+  padding: 4px 10px;
+  border: 1px solid #b5eebd;
+  border-radius: 100px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #231f20;
+}
+
+.ac-overlay__pill--sending {
+  background: #e4fce5;
+}
+
+.ac-overlay__metrics {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ac-overlay__metrics-title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #686868;
+}
+
+.ac-overlay__metric-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.ac-overlay__metric-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  border-radius: 6px;
+  background: #f2f1dd;
+}
+
+.ac-overlay__metric-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #686868;
+}
+
+.ac-overlay__metric-value {
+  font-size: 18px;
+  font-weight: 700;
+  color: #231f20;
+}
+
+.ac-overlay__metric-value--positive {
+  color: #198754;
+}
+
+.ac-overlay__analytics {
+  width: 100%;
+  margin-top: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: #a21d35;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+}
+
+.ac-overlay__empty {
+  color: #9ca3af;
+}
+
+.ac-overlay__status {
+  margin: 0;
+  font-size: 14px;
+}
+
+.ac-overlay__status--error {
+  color: #a21d35;
+}
+
+.ac-activity-button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.annual-calendar-page .wc-day--outside {
+  padding: 8px 4px;
+  background: #ffffff;
+  opacity: 1;
+}
+
+.annual-calendar-page .wc-day--outside.wc-day--historical {
+  background: #f9f9f9;
+}
+
+.annual-calendar-page .wc-day__activities {
+  flex: 1;
+  min-height: 0;
+  max-height: 130px;
+  gap: 4px;
+  overflow-y: auto;
+}
+
+.ac-span-card-button {
+  width: 100%;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ac-span-card-button:focus-visible {
+  outline: 2px solid #a21d35;
+  outline-offset: 2px;
+}
+
+.ac-activity-button:focus-visible {
+  outline: 2px solid #a21d35;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+
+@media (max-width: 960px) {
+  .ac-overlay__hero {
+    flex-direction: column;
+  }
+
+  .ac-overlay__meta-row {
+    grid-template-columns: 1fr;
+  }
+}

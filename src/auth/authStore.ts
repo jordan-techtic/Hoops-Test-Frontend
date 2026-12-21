@@ -20,10 +20,12 @@ type AuthStore = {
   user: AuthStatusResponse | null
   canManageUsers: boolean
   permissionsResolved: boolean
+  permissionsProbeError: boolean
   bootstrap: () => Promise<void>
   signIn: (username: string, password: string) => Promise<void>
   signOut: () => void
   refreshManageUsersPermission: () => Promise<void>
+  retryPermissionProbe: () => Promise<void>
 }
 
 async function resolveManageUsersPermission(): Promise<boolean> {
@@ -51,6 +53,7 @@ function applyAuthenticatedIfCurrent(
       user: null,
       canManageUsers: false,
       permissionsResolved: true,
+      permissionsProbeError: false,
     })
     return
   }
@@ -59,6 +62,7 @@ function applyAuthenticatedIfCurrent(
     user: partial.user,
     canManageUsers: partial.canManageUsers,
     permissionsResolved: partial.permissionsResolved,
+    permissionsProbeError: false,
   })
 }
 
@@ -67,6 +71,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
   user: null,
   canManageUsers: false,
   permissionsResolved: false,
+  permissionsProbeError: false,
 
   async bootstrap() {
     if (isDesignPreview()) {
@@ -76,6 +81,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
         user: previewAuthStatus,
         canManageUsers: true,
         permissionsResolved: true,
+        permissionsProbeError: false,
       })
       return
     }
@@ -87,6 +93,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
         user: null,
         canManageUsers: false,
         permissionsResolved: true,
+        permissionsProbeError: false,
       })
       return
     }
@@ -125,6 +132,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
           { user, canManageUsers: false, permissionsResolved: false },
           set,
         )
+        set({ permissionsProbeError: true })
       }
     } catch {
       if (generation !== getAuthSessionGeneration()) {
@@ -136,6 +144,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
         user: null,
         canManageUsers: false,
         permissionsResolved: true,
+        permissionsProbeError: false,
       })
     }
   },
@@ -176,18 +185,23 @@ export const useAuthStore = create<AuthStore>((set) => ({
           { user, canManageUsers: false, permissionsResolved: false },
           set,
         )
+        set({ permissionsProbeError: true })
       }
-    } catch {
-      if (generation !== getAuthSessionGeneration()) {
-        return
+    } catch (error: unknown) {
+      if (generation === getAuthSessionGeneration()) {
+        logoutLocal()
+        set({
+          status: 'unauthenticated',
+          user: null,
+          canManageUsers: false,
+          permissionsResolved: true,
+          permissionsProbeError: false,
+        })
       }
-      logoutLocal()
-      set({
-        status: 'unauthenticated',
-        user: null,
-        canManageUsers: false,
-        permissionsResolved: true,
-      })
+      if (error instanceof ApiError) {
+        throw error
+      }
+      throw new ApiError(401, 'Unable to confirm your session. Try signing in again.', 'not_authenticated')
     }
   },
 
@@ -198,6 +212,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
       user: null,
       canManageUsers: false,
       permissionsResolved: true,
+      permissionsProbeError: false,
     })
   },
 
@@ -212,13 +227,18 @@ export const useAuthStore = create<AuthStore>((set) => ({
       if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
         return
       }
-      set({ canManageUsers, permissionsResolved: true })
+      set({ canManageUsers, permissionsResolved: true, permissionsProbeError: false })
     } catch {
       if (generation !== getAuthSessionGeneration() || !readAccessToken()) {
         return
       }
-      set({ permissionsResolved: false, canManageUsers: false })
+      set({ permissionsResolved: false, canManageUsers: false, permissionsProbeError: true })
     }
+  },
+
+  async retryPermissionProbe() {
+    set({ permissionsProbeError: false })
+    await useAuthStore.getState().refreshManageUsersPermission()
   },
 }))
 
@@ -228,5 +248,6 @@ registerSessionInvalidatedListener(() => {
     user: null,
     canManageUsers: false,
     permissionsResolved: true,
+    permissionsProbeError: false,
   })
 })

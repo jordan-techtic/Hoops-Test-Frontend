@@ -313,6 +313,51 @@ describe('ManageUsers', () => {
     expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
   })
 
+  it('drops a disabled user from the Active filter when refresh fails', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+    const activeOnlyList: ManageUsersListResponse = {
+      ...listPage1,
+      results: [listPage1.results[0]],
+      total: 1,
+    }
+
+    mockFetchSequence([
+      () => jsonResponse(profilePayload),
+      () => jsonResponse(listPage1),
+    ])
+
+    renderPage()
+    await screen.findByText('John Doe')
+
+    let blockListRefresh = false
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (url.includes('/status/') && init?.method === 'PATCH') {
+        blockListRefresh = true
+        return jsonResponse({ id: 1, status: 'inactive' })
+      }
+      if (url.includes('manage-users/users') && blockListRefresh) {
+        return jsonResponse({ detail: 'User list retrieval failed.', code: 'server_error' }, 500)
+      }
+      if (url.includes('status=active')) {
+        return jsonResponse(activeOnlyList)
+      }
+      return jsonResponse(profilePayload)
+    })
+
+    await user.click(screen.getByRole('button', { name: /status: all/i }))
+    await user.click(screen.getByRole('option', { name: 'Active' }))
+    expect(await screen.findByText('John Doe')).toBeInTheDocument()
+    expect(screen.queryByText('Emily Watson')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('switch', { name: /john doe account active/i }))
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Account access turned off.')
+    expect(screen.queryByText('John Doe')).not.toBeInTheDocument()
+    expect(screen.getByText(/user list could not be refreshed/i)).toBeInTheDocument()
+  })
+
   it('keeps updated status when the follow-up list refresh fails', async () => {
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
     const fetchMock = vi.mocked(fetch)
@@ -345,6 +390,7 @@ describe('ManageUsers', () => {
       'false',
     )
     expect(screen.getByText('John Doe')).toBeInTheDocument()
+    expect(screen.getByText(/user list could not be refreshed/i)).toBeInTheDocument()
   })
 
   it('rolls back switch state when status change fails', async () => {

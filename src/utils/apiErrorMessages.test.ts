@@ -13,4 +13,12 @@ describe('humanizeApiErrorMessage', () => {
       'Email address: Enter a valid email address.',
     )
   })
+
+  it('humanizes every field in a flattened multi-field message', () => {
+    expect(
+      humanizeApiErrorMessage(
+        'new_password: Too short. confirm_password: Passwords do not match.',
+      ),
+    ).toBe('Too short. Confirm password: Passwords do not match.')
+  })
 })

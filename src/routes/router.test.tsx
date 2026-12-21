@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { writeTokens } from '../auth/tokenStorage'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireManageUsers } from '../auth/RequireManageUsers'
 import { createContractFetchMock, mockAuthStatus } from '../test/mockApi'
@@ -12,6 +13,8 @@ const authState = vi.hoisted(() => ({
   status: 'authenticated' as 'unknown' | 'authenticated' | 'unauthenticated',
   permissionsResolved: true,
   canManageUsers: true,
+  permissionsProbeError: false,
+  retryPermissionProbe: vi.fn(),
   user: {
     authenticated: true,
     user_id: 4,
@@ -86,6 +89,7 @@ describe('application routes', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(createContractFetchMock()))
+    writeTokens('router-test-access', 'router-test-refresh')
     authState.status = 'authenticated'
     authState.permissionsResolved = true
     authState.canManageUsers = true
@@ -98,12 +102,47 @@ describe('application routes', () => {
     vi.unstubAllGlobals()
   })
 
+  it('renders every application route against contract-shaped API mocks', async () => {
+    const routes: Array<{ path: string; heading: RegExp; auth: 'authenticated' | 'unauthenticated' }> =
+      [
+        { path: '/', heading: /^my profile$/i, auth: 'authenticated' },
+        { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' },
+        { path: '/app', heading: /^my profile$/i, auth: 'authenticated' },
+        { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' },
+        { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' },
+        { path: '/calendar/week', heading: /week calendar/i, auth: 'authenticated' },
+        { path: '/calendar/year', heading: /annual calendar/i, auth: 'authenticated' },
+        { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' },
+      ]
+
+    for (const { path, heading, auth } of routes) {
+      authState.status = auth
+      authState.canManageUsers = auth === 'authenticated'
+      const { unmount } = renderRoute(path)
+      expect(
+        await screen.findByRole('heading', { name: heading, hidden: true }),
+      ).toBeInTheDocument()
+      expect(consoleError).not.toHaveBeenCalled()
+      unmount()
+    }
+  })
+
   it.each([
     { path: '/', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' as const },
     { path: '/app', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' as const },
+    {
+      path: '/calendar/week',
+      heading: /week calendar/i,
+      auth: 'authenticated' as const,
+    },
+    {
+      path: '/calendar/year',
+      heading: /annual calendar/i,
+      auth: 'authenticated' as const,
+    },
     { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
   ])('renders $path without console errors', async ({ path, heading, auth }) => {
     authState.status = auth
@@ -111,7 +150,9 @@ describe('application routes', () => {
 
     renderRoute(path)
 
-    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: heading, hidden: true }),
+    ).toBeInTheDocument()
     expect(consoleError).not.toHaveBeenCalled()
   })
 })

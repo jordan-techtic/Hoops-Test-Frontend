@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useRef } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { useAuthStore } from './authStore'
 
 type AuthProviderProps = {
@@ -10,19 +10,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const status = useAuthStore((state) => state.status)
   const permissionsResolved = useAuthStore((state) => state.permissionsResolved)
   const refreshManageUsersPermission = useAuthStore((state) => state.refreshManageUsersPermission)
-  const permissionRetryStarted = useRef(false)
+  const userId = useAuthStore((state) => state.user?.user_id ?? null)
 
   useEffect(() => {
     void bootstrap()
   }, [bootstrap])
 
   useEffect(() => {
-    if (status !== 'authenticated' || permissionsResolved || permissionRetryStarted.current) {
+    if (status !== 'authenticated' || permissionsResolved) {
       return
     }
-    permissionRetryStarted.current = true
     void refreshManageUsersPermission()
-  }, [status, permissionsResolved, refreshManageUsersPermission])
+  }, [status, userId, permissionsResolved, refreshManageUsersPermission])
 
   return children
 }

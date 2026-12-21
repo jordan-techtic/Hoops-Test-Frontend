@@ -42,7 +42,7 @@ const previewProfileSeed: ProfileResponse = {
   last_name: 'Morse',
   email: 'amy.morse@calendarflow.io',
   phone: '+01 54545 45454',
-  role: 'Senior Campaign Lead',
+  role: 'Marketing Team Member',
   bio: '',
   avatar_url: null,
   organization_access: [{ name: 'Enterprise Partner' }],

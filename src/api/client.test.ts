@@ -5,7 +5,8 @@ import {
   logoutLocal,
   resetRefreshQueue,
 } from './client'
-import { readAccessToken, writeTokens } from '../auth/tokenStorage'
+import { readAccessToken, readRefreshToken, writeAccessToken, writeTokens } from '../auth/tokenStorage'
+import { ApiError } from './errors'
 
 describe('api client', () => {
   beforeEach(() => {
@@ -94,6 +95,47 @@ describe('api client', () => {
     await inFlight
 
     expect(readAccessToken()).toBe('access-b')
+  })
+
+  it('invalidates the session when an authenticated request gets 401 without a refresh token', async () => {
+    logoutLocal()
+    writeAccessToken('only-access')
+    const fetchMock = vi.mocked(fetch)
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }))
+
+    await expect(apiRequest('/auth/status/')).rejects.toBeInstanceOf(ApiError)
+    expect(readAccessToken()).toBeNull()
+    expect(readRefreshToken()).toBeNull()
+  })
+
+  it('rejects the request when the session changes before a refresh retry', async () => {
+    writeTokens('access-a', 'refresh-a')
+    const fetchMock = vi.mocked(fetch)
+    let resolveRefresh!: (value: Response) => void
+    const refreshPending = new Promise<Response>((resolve) => {
+      resolveRefresh = resolve
+    })
+
+    fetchMock.mockResolvedValueOnce(new Response('', { status: 401 }))
+    fetchMock.mockImplementationOnce(() => refreshPending)
+
+    const inFlight = apiRequest('/auth/status/')
+
+    await vi.waitUntil(() => fetchMock.mock.calls.length >= 2)
+
+    logoutLocal()
+    writeTokens('access-b', 'refresh-b')
+
+    resolveRefresh(
+      new Response(JSON.stringify({ access: 'access-from-stale-refresh' }), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    await expect(inFlight).rejects.toMatchObject({ code: 'session_obsolete' })
+    expect(readAccessToken()).toBe('access-b')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
   })
 
   it('surfaces API errors from non-2xx responses', async () => {

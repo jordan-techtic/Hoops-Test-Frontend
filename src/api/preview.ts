@@ -1,5 +1,10 @@
 import { ApiError } from './errors'
 import {
+  getPreviewCalendarActivities,
+  getPreviewCalendarActivityDetail,
+  getPreviewCalendarAnnotations,
+} from './previewCalendarData'
+import {
   applyPreviewProfilePatch,
   getPreviewManageUsersList,
   getPreviewPasswordLastUpdated,
@@ -120,7 +125,58 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
     return handlePreviewUserStatus(statusMatch[1], options.body) as T
   }
 
+  if (method === 'GET' && path.startsWith('/calendar/activities/')) {
+    if (path.includes('?')) {
+      return handlePreviewCalendarActivities(path) as T
+    }
+    const activityDetailMatch = path.match(/^\/calendar\/activities\/([^/]+)\/?$/)
+    if (activityDetailMatch) {
+      return handlePreviewCalendarActivityDetail(activityDetailMatch[1]) as T
+    }
+  }
+
+  if (normalized.startsWith('/calendar/annotations/') && method === 'GET') {
+    return handlePreviewCalendarAnnotations(path) as T
+  }
+
   return undefined
+}
+
+function handlePreviewCalendarActivities(path: string) {
+  const params = parseQueryFromPath(path)
+  const start = params.get('start')
+  const end = params.get('end')
+  const activityType = params.get('activity_type') ?? undefined
+  if (!start || !end) {
+    throw new ApiError(400, 'start: This field is required.', 'invalid')
+  }
+  try {
+    return getPreviewCalendarActivities(start, end, activityType ?? undefined)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Invalid request.'
+    if (message.includes('Unsupported activity_type')) {
+      throw new ApiError(400, 'Unsupported activity_type.', 'invalid')
+    }
+    throw new ApiError(400, message, 'invalid')
+  }
+}
+
+function handlePreviewCalendarActivityDetail(activityId: string) {
+  try {
+    return getPreviewCalendarActivityDetail(decodeURIComponent(activityId))
+  } catch {
+    throw new ApiError(404, 'Not found.', 'not_found')
+  }
+}
+
+function handlePreviewCalendarAnnotations(path: string) {
+  const params = parseQueryFromPath(path)
+  const startDate = params.get('start_date')
+  const endDate = params.get('end_date')
+  if (!startDate || !endDate) {
+    throw new ApiError(400, 'start_date: This field is required.', 'invalid')
+  }
+  return getPreviewCalendarAnnotations(startDate, endDate)
 }
 
 function parseQueryFromPath(path: string): URLSearchParams {

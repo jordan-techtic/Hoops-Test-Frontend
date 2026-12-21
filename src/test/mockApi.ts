@@ -4,7 +4,15 @@ import type {
   ManageUsersListResponse,
   PasswordLastUpdatedResponse,
   ProfileResponse,
+  TokenPairResponse,
+  TokenRefreshResponse,
+  UserInvitationResponse,
+  UserStatusPatchResponse,
 } from '../api/types'
+import {
+  mockCalendarActivitiesEmpty,
+  mockCalendarActivityDetail,
+} from './mockCalendarResponses'
 
 export const mockHealthResponse: HealthResponse = {
   status: 'healthy',
@@ -102,8 +110,73 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockPasswordLastUpdated)
     }
 
-    if (path.startsWith('/api/manage-users/users/') && method === 'GET') {
+    if (path === '/api/me/password/' && method === 'POST') {
+      const tokens: TokenPairResponse = {
+        access: 'contract-new-access',
+        refresh: 'contract-new-refresh',
+      }
+      return jsonResponse({ detail: 'Password changed.', ...tokens })
+    }
+
+    if (path === '/api/me/profile/' && method === 'PATCH') {
+      return jsonResponse(mockUserProfile)
+    }
+
+    if (path === '/api/auth/token/' && method === 'POST') {
+      const tokens: TokenPairResponse = {
+        access: 'contract-access',
+        refresh: 'contract-refresh',
+      }
+      return jsonResponse(tokens)
+    }
+
+    if (path === '/api/auth/token/refresh/' && method === 'POST') {
+      const body: TokenRefreshResponse = { access: 'contract-refreshed-access' }
+      return jsonResponse(body)
+    }
+
+    if (method === 'GET' && isManageUsersListPath(path)) {
       return jsonResponse(mockManageUsersList)
+    }
+
+    if (method === 'POST' && path === '/api/manage-users/invitations/') {
+      const invitation: UserInvitationResponse = {
+        id: 99,
+        email: 'invited@company.com',
+        access: 'team_member',
+        status: 'submitted',
+      }
+      return jsonResponse(invitation, 201)
+    }
+
+    if (method === 'PATCH' && /^\/api\/manage-users\/users\/\d+\/status\/$/.test(path)) {
+      const userId = Number(path.split('/')[4])
+      const patchBody: UserStatusPatchResponse = { id: userId, status: 'inactive' }
+      return jsonResponse(patchBody)
+    }
+
+    if (path.startsWith('/api/calendar/activities/') && method === 'GET') {
+      const isActivityList =
+        path === '/api/calendar/activities/' || url.searchParams.has('start')
+      if (isActivityList) {
+        return jsonResponse(mockCalendarActivitiesEmpty)
+      }
+      return jsonResponse(mockCalendarActivityDetail)
+    }
+
+    if (path.startsWith('/api/calendar/annotations/') && method === 'GET') {
+      return jsonResponse({
+        observances: [],
+        overlays: [
+          {
+            id: 'ov1',
+            label: 'World Cup',
+            color: '#76AB55',
+            start_date: '2026-01-01',
+            end_date: '2026-12-31',
+          },
+        ],
+      })
     }
 
     if (path.startsWith('/api/media/private/avatars/') && method === 'GET') {
@@ -112,4 +185,8 @@ export function createContractFetchMock(): typeof fetch {
 
     return jsonResponse({ detail: 'Not found.', code: 'not_found' }, 404)
   }
+}
+
+function isManageUsersListPath(pathname: string): boolean {
+  return pathname === '/api/manage-users/users/' || pathname === '/api/manage-users/users'
 }

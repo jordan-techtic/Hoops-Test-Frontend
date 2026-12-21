@@ -16,6 +16,8 @@ export type RequestOptions = {
   auth?: boolean
   headers?: Record<string, string>
   signal?: AbortSignal
+  /** Allow resolving successful responses even when the session generation changed during the request. */
+  allowSuccessDespiteSessionChange?: boolean
 }
 
 let refreshInFlight: Promise<string | null> | null = null
@@ -121,14 +123,59 @@ async function refreshAccessToken(capturedGeneration: number): Promise<string | 
   }
 }
 
-function enqueueRefresh(): Promise<string | null> {
-  const generation = authSessionGeneration
+function enqueueRefresh(capturedGeneration: number): Promise<string | null> {
+  if (capturedGeneration !== authSessionGeneration) {
+    return Promise.resolve(null)
+  }
   if (!refreshInFlight) {
-    refreshInFlight = refreshAccessToken(generation).finally(() => {
+    refreshInFlight = refreshAccessToken(capturedGeneration).finally(() => {
       refreshInFlight = null
     })
   }
-  return refreshInFlight
+  return refreshInFlight.then((token) =>
+    capturedGeneration === authSessionGeneration ? token : null,
+  )
+}
+
+function handleAuthenticatedUnauthorized(
+  requestSession: number,
+  response: Response,
+  options: { afterRefreshAttempt?: boolean } = {},
+): void {
+  if (response.status !== 401 || requestSession !== authSessionGeneration) {
+    return
+  }
+  if (!readRefreshToken()) {
+    invalidateSession()
+    return
+  }
+  if (options.afterRefreshAttempt) {
+    invalidateSession()
+  }
+}
+
+async function retryAfterRefresh(
+  requestSession: number,
+  path: string,
+  options: RequestOptions,
+  _accessToken: string | null,
+): Promise<Response> {
+  if (requestSession !== authSessionGeneration) {
+    return new Response('', { status: 401 })
+  }
+  if (!readRefreshToken()) {
+    handleAuthenticatedUnauthorized(requestSession, new Response('', { status: 401 }))
+    return new Response('', { status: 401 })
+  }
+
+  const newAccess = await enqueueRefresh(requestSession)
+  if (requestSession !== authSessionGeneration) {
+    return new Response('', { status: 401 })
+  }
+  if (!newAccess) {
+    return new Response('', { status: 401 })
+  }
+  return performFetch(path, options, newAccess)
 }
 
 export function resetRefreshQueue(): void {
@@ -177,28 +224,31 @@ export async function apiBinaryRequest(pathOrUrl: string, options: RequestOption
     signal: options.signal,
   })
 
-  if (response.status === 401 && authRequired && readRefreshToken()) {
-    const newAccess = await enqueueRefresh()
-    if (newAccess) {
-      accessToken = newAccess
-      response = await fetch(url, {
-        method: options.method ?? 'GET',
-        credentials: 'include',
-        headers: { Authorization: `Bearer ${accessToken}` },
-        signal: options.signal,
-      })
+  if (response.status === 401 && authRequired && requestSession === authSessionGeneration) {
+    if (readRefreshToken()) {
+      const refreshed = await enqueueRefresh(requestSession)
+      if (requestSession === authSessionGeneration && refreshed) {
+        response = await fetch(url, {
+          method: options.method ?? 'GET',
+          credentials: 'include',
+          headers: { Authorization: `Bearer ${refreshed}` },
+          signal: options.signal,
+        })
+      }
+    } else {
+      handleAuthenticatedUnauthorized(requestSession, response)
     }
   }
 
   if (!response.ok) {
-    if (
-      response.status === 401 &&
-      authRequired &&
-      getAuthSessionGeneration() === requestSession &&
-      readRefreshToken()
-    ) {
-      invalidateSession()
+    if (requestSession !== authSessionGeneration) {
+      throw new ApiError(
+        401,
+        'This request was cancelled because your session changed.',
+        'session_obsolete',
+      )
     }
+    handleAuthenticatedUnauthorized(requestSession, response, { afterRefreshAttempt: true })
     throw await parseApiError(response)
   }
 
@@ -220,24 +270,27 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 
   let response = await performFetch(path, options, accessToken)
 
-  if (response.status === 401 && authRequired && readRefreshToken()) {
-    const newAccess = await enqueueRefresh()
-    if (newAccess) {
-      accessToken = newAccess
-      response = await performFetch(path, options, accessToken)
+  if (response.status === 401 && authRequired && requestSession === authSessionGeneration) {
+    if (readRefreshToken()) {
+      response = await retryAfterRefresh(requestSession, path, options, accessToken)
+    } else {
+      handleAuthenticatedUnauthorized(requestSession, response)
     }
   }
 
   if (!response.ok) {
-    if (
-      response.status === 401 &&
-      authRequired &&
-      getAuthSessionGeneration() === requestSession &&
-      readRefreshToken()
-    ) {
-      invalidateSession()
+    if (requestSession !== authSessionGeneration) {
+      throw new ApiError(401, 'This request was cancelled because your session changed.', 'session_obsolete')
     }
+    handleAuthenticatedUnauthorized(requestSession, response, { afterRefreshAttempt: true })
     throw await parseApiError(response)
+  }
+
+  if (
+    requestSession !== authSessionGeneration &&
+    !options.allowSuccessDespiteSessionChange
+  ) {
+    throw new ApiError(401, 'This request was cancelled because your session changed.', 'session_obsolete')
   }
 
   if (response.status === 204) {

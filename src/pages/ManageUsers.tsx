@@ -87,9 +87,11 @@ export function ManageUsers() {
   const [inviteOpen, setInviteOpen] = useState(false)
   const [statusMessage, setStatusMessage] = useState<string | null>(null)
   const [statusMessageKind, setStatusMessageKind] = useState<'success' | 'error'>('success')
+  const [listRefreshWarning, setListRefreshWarning] = useState<string | null>(null)
   const [statusSaving, setStatusSaving] = useState<Record<number, boolean>>({})
 
   const listGeneration = useRef(0)
+  const mutationRefreshGeneration = useRef(0)
   const queryRef = useRef<ManageUsersListQuery>({
     search: '',
     role: undefined,
@@ -154,7 +156,7 @@ export function ManageUsers() {
   )
 
   const syncListAfterMutation = useCallback(async () => {
-    const generation = listGeneration.current
+    const generation = ++mutationRefreshGeneration.current
     let query = { ...queryRef.current }
 
     const fetchForQuery = async (activeQuery: ManageUsersListQuery) => {
@@ -162,13 +164,15 @@ export function ManageUsers() {
     }
 
     try {
-      let data = await fetchForQuery(query)
-      if (generation !== listGeneration.current) {
+      const data = await fetchForQuery(query)
+      if (generation !== mutationRefreshGeneration.current) {
         return
       }
-      applyListResponse(data, generation)
+      const listGen = ++listGeneration.current
+      applyListResponse(data, listGen)
+      setListRefreshWarning(null)
     } catch (error: unknown) {
-      if (generation !== listGeneration.current) {
+      if (generation !== mutationRefreshGeneration.current) {
         return
       }
       if (
@@ -183,16 +187,20 @@ export function ManageUsers() {
           queryRef.current = query
           try {
             const data = await fetchForQuery(query)
-            if (generation !== listGeneration.current) {
+            if (generation !== mutationRefreshGeneration.current) {
               return
             }
-            applyListResponse(data, generation)
+            const listGen = ++listGeneration.current
+            applyListResponse(data, listGen)
+            setListRefreshWarning(null)
             return
           } catch {
+            setListRefreshWarning('Your change was saved, but the user list could not be refreshed.')
             return
           }
         }
       }
+      setListRefreshWarning('Your change was saved, but the user list could not be refreshed.')
     }
   }, [applyListResponse])
 
@@ -223,6 +231,7 @@ export function ManageUsers() {
   const handleStatusToggle = async (user: ManageUserRow) => {
     const nextStatus: ManageUserStatus = user.status === 'active' ? 'inactive' : 'active'
     setStatusMessage(null)
+    setListRefreshWarning(null)
     setStatusSaving((prev) => ({ ...prev, [user.id]: true }))
 
     const pageBeforeToggle =
@@ -245,10 +254,20 @@ export function ManageUsers() {
           return prev
         }
         const savedStatus = patchResponse.status
-        const updatedResults = prev.data.results.map((row) =>
+        let updatedResults = prev.data.results.map((row) =>
           row.id === user.id ? { ...row, status: savedStatus } : row,
         )
-        return { kind: 'ready', data: { ...prev.data, results: updatedResults } }
+        if (statusFilter !== '' && savedStatus !== statusFilter) {
+          updatedResults = updatedResults.filter((row) => row.id !== user.id)
+        }
+        const removedFromFilter =
+          statusFilter !== '' && savedStatus !== statusFilter ? 1 : 0
+        const nextTotal = Math.max(0, prev.data.total - removedFromFilter)
+        const nextKind = updatedResults.length === 0 ? 'empty' : 'ready'
+        return {
+          kind: nextKind,
+          data: { ...prev.data, results: updatedResults, total: nextTotal },
+        }
       })
 
       if (
@@ -356,6 +375,11 @@ export function ManageUsers() {
         </div>
       </div>
 
+      {listRefreshWarning ? (
+        <p className="manage-users-page__banner manage-users-page__banner--warning" role="alert">
+          {listRefreshWarning}
+        </p>
+      ) : null}
       {statusMessage ? (
         <p
           className={`manage-users-page__banner manage-users-page__banner--${
