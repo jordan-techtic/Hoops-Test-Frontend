@@ -16,7 +16,7 @@ export function yearBounds(year: number): { start: string; end: string } {
 }
 
 export function formatAnnualYearLabel(year: number): string {
-  return `${year - 1}-${year}`
+  return String(year)
 }
 
 export function isLeapYear(year: number): boolean {

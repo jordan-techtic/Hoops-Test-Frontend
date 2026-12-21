@@ -132,7 +132,7 @@ describe('application routes', () => {
 
     try {
       renderRoute('/calendar/year')
-      await screen.findByRole('heading', { name: /2025-2026/i })
+      await screen.findByRole('heading', { name: /2026/i })
 
       const fetchMock = fetch as unknown as ReturnType<typeof vi.fn>
       const requestedPaths = fetchMock.mock.calls.map((call) => {

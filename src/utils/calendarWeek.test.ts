@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   activityWeekSpan,
+  assignWeekSpanLanes,
   formatMonthYearLabel,
   isMultiDayInWeek,
   parseIsoDateLocal,
   startOfWeekMonday,
   toIsoDateLocal,
   weekRangeFromMonday,
+  type WeekSpan,
 } from './calendarWeek'
 
 describe('calendarWeek', () => {
@@ -40,5 +42,23 @@ describe('calendarWeek', () => {
   it('formats the month label from the week Monday', () => {
     const monday = parseIsoDateLocal('2026-09-01')
     expect(formatMonthYearLabel(monday)).toBe('September 2026')
+  })
+
+  it('assigns separate lanes to overlapping multi-day spans', () => {
+    const spanA: WeekSpan = {
+      startColumn: 0,
+      endColumn: 3,
+      spanStartIso: '2026-09-01',
+      spanEndIso: '2026-09-04',
+    }
+    const spanB: WeekSpan = {
+      startColumn: 2,
+      endColumn: 5,
+      spanStartIso: '2026-09-03',
+      spanEndIso: '2026-09-06',
+    }
+    const lanes = assignWeekSpanLanes([{ span: spanA }, { span: spanB }])
+    const laneIndexes = lanes.map((item) => item.lane)
+    expect(new Set(laneIndexes).size).toBe(2)
   })
 })

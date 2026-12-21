@@ -172,7 +172,7 @@ export type CalendarActivityDetailFields = {
   event_cover_url: string | null
   description: string | null
   ab_testing: string | null
-  disabled: string | null
+  disabled: boolean | null
   active_subscribers: number | null
   estimated_recipients: number | null
   estimated_revenue: CalendarMoneyMetric | null

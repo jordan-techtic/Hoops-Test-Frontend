@@ -19,6 +19,8 @@ type ActivityDetailOverlayProps = {
   returnFocusRef?: RefObject<HTMLElement | null>
 }
 
+const METRIC_UNAVAILABLE = 'Unavailable'
+
 function activityTypeLabel(type: string): string {
   if (type === 'focus') {
     return 'Event'
@@ -32,6 +34,13 @@ function activityTypeLabel(type: string): string {
   return type
 }
 
+function formatDisabledMetric(disabled: boolean | null | undefined): string {
+  if (disabled === null || disabled === undefined) {
+    return METRIC_UNAVAILABLE
+  }
+  return disabled ? 'Yes' : 'No'
+}
+
 function DetailField({ label, value }: { label: string; value: string | null | undefined }) {
   if (!value) {
     return null
@@ -40,6 +49,15 @@ function DetailField({ label, value }: { label: string; value: string | null | u
     <div className="ac-overlay__field">
       <p className="ac-overlay__field-label">{label}</p>
       <p className="ac-overlay__field-value">{value}</p>
+    </div>
+  )
+}
+
+function MetricCard({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="ac-overlay__metric-card">
+      <p className="ac-overlay__metric-label">{label}</p>
+      <p className="ac-overlay__metric-value">{value}</p>
     </div>
   )
 }
@@ -118,6 +136,9 @@ export function ActivityDetailOverlay({
   const subscribersValue =
     detail?.active_subscribers != null ? formatIntegerCount(detail.active_subscribers) : null
 
+  const dialogTitle =
+    state.kind === 'ready' && data ? data.title : 'Activity details'
+
   return (
     <div className="ac-overlay" role="presentation" onMouseDown={onClose}>
       <aside
@@ -148,6 +169,12 @@ export function ActivityDetailOverlay({
           </button>
         </header>
 
+        <div className="ac-overlay__intro ac-overlay__intro--dialog-title">
+          <h2 id={titleId} className="ac-overlay__title">
+            {dialogTitle}
+          </h2>
+        </div>
+
         {state.kind === 'loading' ? (
           <p className="ac-overlay__status" role="status">
             Loading activity details…
@@ -162,14 +189,9 @@ export function ActivityDetailOverlay({
 
         {state.kind === 'ready' && data && detail ? (
           <div className="ac-overlay__body">
-            <div className="ac-overlay__intro">
-              <h2 id={titleId} className="ac-overlay__title">
-                {data.title}
-              </h2>
-              {detail.description ? (
-                <p className="ac-overlay__description">{detail.description}</p>
-              ) : null}
-            </div>
+            {detail.description ? (
+              <p className="ac-overlay__description">{detail.description}</p>
+            ) : null}
 
             <hr className="ac-overlay__divider" />
 
@@ -193,35 +215,25 @@ export function ActivityDetailOverlay({
               </div>
             </div>
 
-            {detail.event || detail.ab_testing || detail.disabled || recipientsValue || subscribersValue ? (
-              <IntegrationSection
-                detail={detail}
-                recipientsValue={recipientsValue}
-                subscribersValue={subscribersValue}
-              />
+            {detail.event || detail.ab_testing || detail.disabled != null ? (
+              <IntegrationSection detail={detail} />
             ) : null}
 
-            {conversionValue || revenueValue ? (
-              <section className="ac-overlay__metrics" aria-label="Conversion metric">
-                <h3 className="ac-overlay__metrics-title">Conversion metric</h3>
-                <div className="ac-overlay__metric-cards">
-                  {conversionValue ? (
-                    <div className="ac-overlay__metric-card">
-                      <p className="ac-overlay__metric-label">Open rate</p>
-                      <p className="ac-overlay__metric-value ac-overlay__metric-value--positive">
-                        {conversionValue}
-                      </p>
-                    </div>
-                  ) : null}
-                  {revenueValue ? (
-                    <div className="ac-overlay__metric-card">
-                      <p className="ac-overlay__metric-label">Est. revenue</p>
-                      <p className="ac-overlay__metric-value">{revenueValue}</p>
-                    </div>
-                  ) : null}
-                </div>
-              </section>
-            ) : null}
+            <section className="ac-overlay__metrics" aria-label="Activity metrics">
+              <h3 className="ac-overlay__metrics-title">Metrics</h3>
+              <div className="ac-overlay__metric-cards">
+                <MetricCard
+                  label="Active subscribers"
+                  value={subscribersValue ?? METRIC_UNAVAILABLE}
+                />
+                <MetricCard
+                  label="Est. recipients"
+                  value={recipientsValue ?? METRIC_UNAVAILABLE}
+                />
+                <MetricCard label="Est. revenue" value={revenueValue ?? METRIC_UNAVAILABLE} />
+                <MetricCard label="Conversion" value={conversionValue ?? METRIC_UNAVAILABLE} />
+              </div>
+            </section>
           </div>
         ) : null}
       </aside>
@@ -229,35 +241,15 @@ export function ActivityDetailOverlay({
   )
 }
 
-function IntegrationSection({
-  detail,
-  recipientsValue,
-  subscribersValue,
-}: {
-  detail: CalendarActivityDetailResponse['detail']
-  recipientsValue: string | null
-  subscribersValue: string | null
-}) {
+function IntegrationSection({ detail }: { detail: NonNullable<CalendarActivityDetailResponse['detail']> }) {
   return (
     <div className="ac-overlay__integration">
       <DetailField label="Event" value={detail.event} />
       <DetailField label="A/B Testing" value={detail.ab_testing} />
-      <DetailField label="Disabled" value={detail.disabled} />
-      {subscribersValue ? (
-        <IntegrationMetric label="Active subscribers" value={subscribersValue} />
-      ) : null}
-      {recipientsValue ? (
-        <IntegrationMetric label="Est. recipients" value={recipientsValue} />
-      ) : null}
-    </div>
-  )
-}
-
-function IntegrationMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="ac-overlay__field">
-      <p className="ac-overlay__field-label">{label}</p>
-      <p className="ac-overlay__field-value">{value}</p>
+      <div className="ac-overlay__field">
+        <p className="ac-overlay__field-label">Disabled</p>
+        <p className="ac-overlay__field-value">{formatDisabledMetric(detail.disabled)}</p>
+      </div>
     </div>
   )
 }

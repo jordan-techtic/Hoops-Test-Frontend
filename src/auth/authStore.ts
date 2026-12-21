@@ -169,7 +169,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
             canManageUsers: false,
             permissionsResolved: true,
           })
-          return
+          throw error
         }
         applyAuthenticatedIfCurrent(
           generation,
@@ -177,9 +177,9 @@ export const useAuthStore = create<AuthStore>((set) => ({
           set,
         )
       }
-    } catch {
+    } catch (error: unknown) {
       if (generation !== getAuthSessionGeneration()) {
-        return
+        throw error
       }
       logoutLocal()
       set({
@@ -188,6 +188,7 @@ export const useAuthStore = create<AuthStore>((set) => ({
         canManageUsers: false,
         permissionsResolved: true,
       })
+      throw error
     }
   },
 

@@ -322,12 +322,12 @@ export function MyProfilePage() {
                       autoComplete="tel"
                     />
                   </div>
-                  <ProfileField
-                    id="role"
-                    label="Role"
-                    error={profileFormState.errors.role?.message}
-                    inputProps={registerProfile('role')}
-                  />
+                  <div className="my-profile-form__field">
+                    <label id="role-label">Role</label>
+                    <p className="my-profile-form__static" aria-labelledby="role-label">
+                      {profile ? displayValue(profile.role) : '—'}
+                    </p>
+                  </div>
                   <div className="my-profile-form__field">
                     <label htmlFor="bio">Bio</label>
                     <textarea

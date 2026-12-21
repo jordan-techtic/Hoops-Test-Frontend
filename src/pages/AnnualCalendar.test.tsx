@@ -156,7 +156,9 @@ describe('AnnualCalendar', () => {
       </MemoryRouter>,
     )
 
-    expect(await screen.findByRole('heading', { name: /2025-2026/i })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: /annual calendar.*2026/i }),
+    ).toBeInTheDocument()
     expect(screen.getByText('Harvest newsletter teaser')).toBeInTheDocument()
     expect(screen.getByText('Labor Day')).toBeInTheDocument()
   })
@@ -220,7 +222,47 @@ describe('AnnualCalendar', () => {
     expect(within(dialog).getByText('12.5%')).toBeInTheDocument()
     expect(within(dialog).getByText('$500.50')).toBeInTheDocument()
     expect(within(dialog).getByText('1,200')).toBeInTheDocument()
-    expect(within(dialog).queryByText(/active subscribers/i)).not.toBeInTheDocument()
+    expect(within(dialog).getByText('Active subscribers')).toBeInTheDocument()
+    expect(within(dialog).getAllByText('Unavailable').length).toBeGreaterThan(0)
+    expect(within(dialog).queryByText('Open rate')).not.toBeInTheDocument()
+  })
+
+  it('shows an annotations error with retry independently of activities', async () => {
+    const user = userEvent.setup()
+    let annotationCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(fetchUrl(input))
+        if (url.pathname === '/api/calendar/activities/') {
+          return jsonResponse(sampleActivities)
+        }
+        if (url.pathname === '/api/calendar/annotations/') {
+          annotationCalls += 1
+          if (annotationCalls === 1) {
+            return jsonResponse({ detail: 'Annotation retrieval failed.', code: 'server_error' }, 500)
+          }
+          return jsonResponse(sampleAnnotations)
+        }
+        if (url.pathname === '/api/me/profile/') {
+          return jsonResponse({ avatar_url: null })
+        }
+        return jsonResponse({ detail: 'Not found.' }, 404)
+      }),
+    )
+
+    render(
+      <MemoryRouter>
+        <AnnualCalendar />
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('Harvest newsletter teaser')
+    expect(screen.getByRole('alert')).toHaveTextContent(/annotation retrieval failed/i)
+    await user.click(screen.getByRole('button', { name: /retry/i }))
+    await waitFor(() => {
+      expect(screen.getByText('Labor Day')).toBeInTheDocument()
+    })
   })
 
   it('shows detail errors instead of an empty overlay', async () => {

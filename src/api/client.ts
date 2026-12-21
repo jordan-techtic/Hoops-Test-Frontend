@@ -178,8 +178,11 @@ export async function apiBinaryRequest(pathOrUrl: string, options: RequestOption
   })
 
   if (response.status === 401 && authRequired && readRefreshToken()) {
+    if (requestSession !== getAuthSessionGeneration()) {
+      throw await parseApiError(response)
+    }
     const newAccess = await enqueueRefresh()
-    if (newAccess) {
+    if (newAccess && requestSession === getAuthSessionGeneration()) {
       accessToken = newAccess
       response = await fetch(url, {
         method: options.method ?? 'GET',
@@ -221,8 +224,11 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   let response = await performFetch(path, options, accessToken)
 
   if (response.status === 401 && authRequired && readRefreshToken()) {
+    if (requestSession !== getAuthSessionGeneration()) {
+      throw await parseApiError(response)
+    }
     const newAccess = await enqueueRefresh()
-    if (newAccess) {
+    if (newAccess && requestSession === getAuthSessionGeneration()) {
       accessToken = newAccess
       response = await performFetch(path, options, accessToken)
     }

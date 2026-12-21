@@ -180,6 +180,125 @@ describe('WeekCalendar', () => {
     expect(screen.queryByText(/0 activities/i)).not.toBeInTheDocument()
   })
 
+  it('keeps account navigation when calendar access is denied', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(fetchUrl(input))
+        if (url.pathname === '/api/calendar/activities/') {
+          return jsonResponse({ detail: 'Forbidden.', code: 'forbidden' }, 403)
+        }
+        if (url.pathname === '/api/calendar/annotations/') {
+          return jsonResponse(sampleAnnotations)
+        }
+        if (url.pathname === '/api/me/profile/') {
+          return jsonResponse({ avatar_url: null })
+        }
+        return jsonResponse({ detail: 'Not found.' }, 404)
+      }),
+    )
+
+    render(
+      <MemoryRouter>
+        <WeekCalendar />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(/access restricted/i)
+    expect(screen.getByRole('button', { name: /account menu/i })).toBeInTheDocument()
+  })
+
+  it('shows an annotations error with retry while activities still load', async () => {
+    const user = userEvent.setup()
+    let annotationCalls = 0
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(fetchUrl(input))
+        if (url.pathname === '/api/calendar/activities/') {
+          return jsonResponse(sampleActivities)
+        }
+        if (url.pathname === '/api/calendar/annotations/') {
+          annotationCalls += 1
+          if (annotationCalls === 1) {
+            return jsonResponse({ detail: 'Annotation retrieval failed.', code: 'server_error' }, 500)
+          }
+          return jsonResponse(sampleAnnotations)
+        }
+        if (url.pathname === '/api/me/profile/') {
+          return jsonResponse({ avatar_url: null })
+        }
+        return jsonResponse({ detail: 'Not found.' }, 404)
+      }),
+    )
+
+    render(
+      <MemoryRouter>
+        <WeekCalendar />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('2 activities')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent(/annotation retrieval failed/i)
+    await user.click(screen.getByRole('button', { name: /retry/i }))
+    await waitFor(() => {
+      expect(screen.getByText('Labor Day')).toBeInTheDocument()
+    })
+  })
+
+  it('stacks overlapping multi-day activities in separate lanes', async () => {
+    const overlapping: CalendarActivitiesResponse = {
+      count: 2,
+      results: [
+        {
+          id: 'a1',
+          title: 'Great Prosser Balloon Rally',
+          start_date: '2026-09-03',
+          end_date: '2026-09-09',
+          campaign_code: 'C5-M9-Y26',
+          activity_type: 'promotion',
+        },
+        {
+          id: 'a3',
+          title: 'Labor Day promo',
+          start_date: '2026-09-04',
+          end_date: '2026-09-08',
+          campaign_code: 'C9-M9-Y26',
+          activity_type: 'promotion',
+        },
+      ],
+    }
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (input: RequestInfo | URL) => {
+        const url = new URL(fetchUrl(input))
+        if (url.pathname === '/api/calendar/activities/') {
+          return jsonResponse(overlapping)
+        }
+        if (url.pathname === '/api/calendar/annotations/') {
+          return jsonResponse(sampleAnnotations)
+        }
+        if (url.pathname === '/api/me/profile/') {
+          return jsonResponse({ avatar_url: null })
+        }
+        return jsonResponse({ detail: 'Not found.' }, 404)
+      }),
+    )
+
+    const { container } = render(
+      <MemoryRouter>
+        <WeekCalendar />
+      </MemoryRouter>,
+    )
+
+    await screen.findByText('Great Prosser Balloon Rally')
+    expect(screen.getByText('Labor Day promo')).toBeInTheDocument()
+    const lane = container.querySelector('.wc-span-lane') as HTMLElement | null
+    expect(lane).not.toBeNull()
+    expect(Number.parseInt(lane!.style.height, 10)).toBeGreaterThan(44)
+  })
+
   it('navigates to the previous week', async () => {
     const user = userEvent.setup()
     render(

@@ -27,6 +27,7 @@ import { humanizeApiErrorMessage } from '../utils/apiErrorMessages'
 import {
   activityWeekSpan,
   addDaysLocal,
+  assignWeekSpanLanes,
   formatActivityRangeShort,
   formatMonthYearLabel,
   isMultiDayInWeek,
@@ -34,6 +35,7 @@ import {
   startOfWeekMonday,
   toIsoDateLocal,
   weekRangeFromMonday,
+  WEEK_SPAN_LANE_ROW_HEIGHT,
   type WeekSpan,
 } from '../utils/calendarWeek'
 import '../styles/my-profile.css'
@@ -149,10 +151,12 @@ function OverlayBar({
 function SpanningPromotionCard({
   activity,
   span,
+  lane,
   columnCount,
 }: {
   activity: CalendarActivity
   span: WeekSpan
+  lane: number
   columnCount: number
 }) {
   const leftPercent = (span.startColumn / columnCount) * 100
@@ -165,6 +169,7 @@ function SpanningPromotionCard({
       style={{
         left: `${leftPercent}%`,
         width: `${widthPercent}%`,
+        top: lane * WEEK_SPAN_LANE_ROW_HEIGHT,
       }}
     >
       <div className="wc-span-card__content">
@@ -265,7 +270,12 @@ export function WeekCalendar() {
     if (annotationsResult.status === 'fulfilled') {
       setAnnotationsState({ kind: 'ready', data: annotationsResult.value })
     } else {
-      setAnnotationsState({ kind: 'error', message: '' })
+      const error = annotationsResult.reason
+      const message =
+        error instanceof ApiError
+          ? humanizeApiErrorMessage(error.message)
+          : 'Could not load calendar annotations.'
+      setAnnotationsState({ kind: 'error', message })
     }
   }, [activityFilter, week.end, week.start])
 
@@ -326,11 +336,11 @@ export function WeekCalendar() {
 
   const spanningActivities = useMemo(() => {
     if (activitiesState.kind !== 'ready' && activitiesState.kind !== 'empty') {
-      return [] as Array<{ activity: CalendarActivity; span: WeekSpan }>
+      return [] as Array<{ activity: CalendarActivity; span: WeekSpan; lane: number }>
     }
     const list =
       activitiesState.kind === 'ready' ? activitiesState.activities : activitiesState.activities
-    return list
+    const spans = list
       .map((activity) => {
         const span = activityWeekSpan(activity.start_date, activity.end_date, week.days)
         if (!span || !isMultiDayInWeek(span)) {
@@ -339,6 +349,7 @@ export function WeekCalendar() {
         return { activity, span }
       })
       .filter((item): item is { activity: CalendarActivity; span: WeekSpan } => item !== null)
+    return assignWeekSpanLanes(spans)
   }, [activitiesState, week.days])
 
   const singleDayByIso = useMemo(() => {
@@ -394,17 +405,6 @@ export function WeekCalendar() {
 
   const headerAvatarSrc = isDesignPreview() ? PREVIEW_AVATAR_SRC : undefined
 
-  if (accessDenied) {
-    return (
-      <div className="wc-page wc-page--denied">
-        <main aria-labelledby="wc-access-denied-heading">
-          <h1 id="wc-access-denied-heading">Access restricted</h1>
-          <p>You do not have permission to access calendar data.</p>
-        </main>
-      </div>
-    )
-  }
-
   return (
     <div className="wc-page">
       <header className="wc-top-header">
@@ -454,32 +454,52 @@ export function WeekCalendar() {
 
       <main className="wc-main">
         <div className="wc-main__inner">
-        {activitiesState.kind === 'loading' ? (
+        {accessDenied ? (
+          <div
+            className="wc-status wc-status--error wc-access-denied"
+            role="alert"
+            aria-labelledby="wc-access-denied-heading"
+          >
+            <h1 id="wc-access-denied-heading">Access restricted</h1>
+            <p>You do not have permission to access calendar data.</p>
+          </div>
+        ) : null}
+        {!accessDenied && activitiesState.kind === 'loading' ? (
           <p className="wc-status wc-status--loading" role="status" aria-live="polite">
             Loading calendar…
           </p>
         ) : null}
-        {activitiesState.kind === 'error' ? (
+        {!accessDenied && activitiesState.kind === 'error' ? (
           <p className="wc-status wc-status--error" role="alert">
             {activitiesState.message}
           </p>
         ) : null}
-        {activitiesState.kind === 'empty' ? (
+        {!accessDenied && activitiesState.kind === 'empty' ? (
           <p className="wc-status wc-status--empty" role="status">
             No scheduled activities this week.
           </p>
         ) : null}
+        {!accessDenied && annotationsState.kind === 'error' ? (
+          <div className="wc-status wc-status--error wc-annotations-error" role="alert">
+            <p>{annotationsState.message}</p>
+            <button type="button" className="wc-retry-btn" onClick={() => void loadCalendar()}>
+              Retry
+            </button>
+          </div>
+        ) : null}
 
-        <CalendarWeekGrid
-          week={week}
-          overlays={overlays}
-          spanningActivities={spanningActivities}
-          singleDayByIso={singleDayByIso}
-          observancesByIso={observancesByIso}
-          activitiesReady={
-            activitiesState.kind === 'ready' || activitiesState.kind === 'empty'
-          }
-        />
+        {!accessDenied ? (
+          <CalendarWeekGrid
+            week={week}
+            overlays={overlays}
+            spanningActivities={spanningActivities}
+            singleDayByIso={singleDayByIso}
+            observancesByIso={observancesByIso}
+            activitiesReady={
+              activitiesState.kind === 'ready' || activitiesState.kind === 'empty'
+            }
+          />
+        ) : null}
         </div>
       </main>
     </div>
@@ -701,7 +721,7 @@ function CalendarToolbar(props: ToolbarProps) {
 type GridProps = {
   week: ReturnType<typeof weekRangeFromMonday>
   overlays: CalendarOverlay[]
-  spanningActivities: Array<{ activity: CalendarActivity; span: WeekSpan }>
+  spanningActivities: Array<{ activity: CalendarActivity; span: WeekSpan; lane: number }>
   singleDayByIso: Map<string, CalendarActivity[]>
   observancesByIso: Map<string, string[]>
   activitiesReady: boolean
@@ -733,12 +753,22 @@ function CalendarWeekGrid({
         </div>
         <div className="wc-week-body">
           {activitiesReady && spanningActivities.length > 0 ? (
-            <div className="wc-span-lane" aria-label="Multi-day activities">
-              {spanningActivities.map(({ activity, span }) => (
+            <div
+              className="wc-span-lane"
+              aria-label="Multi-day activities"
+              style={{
+                height:
+                  (Math.max(...spanningActivities.map((item) => item.lane)) + 1) *
+                    WEEK_SPAN_LANE_ROW_HEIGHT +
+                  8,
+              }}
+            >
+              {spanningActivities.map(({ activity, span, lane }) => (
                 <SpanningPromotionCard
                   key={activity.id}
                   activity={activity}
                   span={span}
+                  lane={lane}
                   columnCount={7}
                 />
               ))}

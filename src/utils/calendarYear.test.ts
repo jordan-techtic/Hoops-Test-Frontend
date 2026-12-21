@@ -12,8 +12,8 @@ describe('calendarYear utils', () => {
     expect(yearBounds(2026)).toEqual({ start: '2026-01-01', end: '2026-12-31' })
   })
 
-  it('formats the annual toolbar label as prior–current year', () => {
-    expect(formatAnnualYearLabel(2026)).toBe('2025-2026')
+  it('formats the annual toolbar label as the displayed calendar year', () => {
+    expect(formatAnnualYearLabel(2026)).toBe('2026')
   })
 
   it('detects leap years', () => {

@@ -103,3 +103,33 @@ export function activityWeekSpan(
 export function isMultiDayInWeek(span: WeekSpan): boolean {
   return span.endColumn > span.startColumn
 }
+
+export const WEEK_SPAN_LANE_ROW_HEIGHT = 40
+
+export function assignWeekSpanLanes<T extends { span: WeekSpan }>(
+  items: T[],
+): Array<T & { lane: number }> {
+  const sorted = [...items].sort((a, b) => {
+    if (a.span.startColumn !== b.span.startColumn) {
+      return a.span.startColumn - b.span.startColumn
+    }
+    return a.span.endColumn - b.span.endColumn
+  })
+  const laneEnds: number[] = []
+  const placed: Array<T & { lane: number }> = []
+
+  for (const item of sorted) {
+    let lane = 0
+    while (lane < laneEnds.length && item.span.startColumn <= laneEnds[lane]) {
+      lane += 1
+    }
+    if (lane === laneEnds.length) {
+      laneEnds.push(item.span.endColumn)
+    } else {
+      laneEnds[lane] = item.span.endColumn
+    }
+    placed.push({ ...item, lane })
+  }
+
+  return placed
+}

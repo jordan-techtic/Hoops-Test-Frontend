@@ -185,7 +185,12 @@ export function AnnualCalendar() {
     if (annotationsResult.status === 'fulfilled') {
       setAnnotationsState({ kind: 'ready', data: annotationsResult.value })
     } else {
-      setAnnotationsState({ kind: 'error', message: '' })
+      const error = annotationsResult.reason
+      const message =
+        error instanceof ApiError
+          ? humanizeApiErrorMessage(error.message)
+          : 'Could not load calendar annotations.'
+      setAnnotationsState({ kind: 'error', message })
     }
   }, [activityFilter, bounds.end, bounds.start])
 
@@ -318,17 +323,6 @@ export function AnnualCalendar() {
 
   const headerAvatarSrc = isDesignPreview() ? PREVIEW_AVATAR_SRC : undefined
 
-  if (accessDenied) {
-    return (
-      <div className="wc-page wc-page--denied">
-        <main aria-labelledby="wc-access-denied-heading">
-          <h1 id="wc-access-denied-heading">Access restricted</h1>
-          <p>You do not have permission to access calendar data.</p>
-        </main>
-      </div>
-    )
-  }
-
   return (
     <div className="wc-page ac-page">
       <header className="wc-top-header">
@@ -377,22 +371,41 @@ export function AnnualCalendar() {
 
       <main className="wc-main">
         <div className="wc-main__inner">
-          {activitiesState.kind === 'loading' ? (
+          {accessDenied ? (
+            <div
+              className="wc-status wc-status--error wc-access-denied"
+              role="alert"
+              aria-labelledby="wc-access-denied-heading"
+            >
+              <h1 id="wc-access-denied-heading">Access restricted</h1>
+              <p>You do not have permission to access calendar data.</p>
+            </div>
+          ) : null}
+          {!accessDenied && activitiesState.kind === 'loading' ? (
             <p className="wc-status wc-status--loading" role="status" aria-live="polite">
               Loading calendar…
             </p>
           ) : null}
-          {activitiesState.kind === 'error' ? (
+          {!accessDenied && activitiesState.kind === 'error' ? (
             <p className="wc-status wc-status--error" role="alert">
               {activitiesState.message}
             </p>
           ) : null}
-          {activitiesState.kind === 'empty' ? (
+          {!accessDenied && activitiesState.kind === 'empty' ? (
             <p className="wc-status wc-status--empty" role="status">
               No scheduled activities this year.
             </p>
           ) : null}
+          {!accessDenied && annotationsState.kind === 'error' ? (
+            <div className="wc-status wc-status--error wc-annotations-error" role="alert">
+              <p>{annotationsState.message}</p>
+              <button type="button" className="wc-retry-btn" onClick={() => void loadCalendar()}>
+                Retry
+              </button>
+            </div>
+          ) : null}
 
+          {!accessDenied ? (
           <div className="wc-calendar-block">
             <div className="wc-grid-shell ac-grid-shell">
               <AnnualOverlayRail overlays={overlays} yearStart={bounds.start} yearEnd={bounds.end} />
@@ -412,6 +425,7 @@ export function AnnualCalendar() {
               </section>
             </div>
           </div>
+          ) : null}
         </div>
       </main>
 

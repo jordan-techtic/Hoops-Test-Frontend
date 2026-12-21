@@ -399,6 +399,17 @@
   color: var(--mc-label);
 }
 
+.my-profile-form__static {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--mc-border);
+  border-radius: 8px;
+  background: var(--mc-muted-surface, #f6f7f8);
+  color: var(--mc-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+
 .my-profile-form__field input,
 .my-profile-form__field textarea {
   width: 100%;
