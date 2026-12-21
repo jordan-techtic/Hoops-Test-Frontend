@@ -1,6 +1,7 @@
 import { ApiError } from './errors'
 import {
   getPreviewCalendarActivities,
+  getPreviewCalendarActivityDetail,
   getPreviewCalendarAnnotations,
 } from './previewCalendarData'
 import {
@@ -26,6 +27,8 @@ function stripQueryString(path: string): string {
   const queryIndex = path.indexOf('?')
   return queryIndex === -1 ? path : path.slice(0, queryIndex)
 }
+
+export { stripQueryString }
 
 function normalizePath(path: string): string {
   const withoutQuery = stripQueryString(path)
@@ -138,7 +141,21 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
     return handlePreviewCalendarAnnotations(path) as T
   }
 
+  const activityDetailMatch = stripQueryString(path).match(/^\/calendar\/activities\/([^/]+)\/?$/)
+  if (activityDetailMatch && method === 'GET') {
+    return handlePreviewActivityDetail(activityDetailMatch[1]) as T
+  }
+
   return undefined
+}
+
+function handlePreviewActivityDetail(activityIdRaw: string) {
+  const activityId = decodeURIComponent(activityIdRaw)
+  const detail = getPreviewCalendarActivityDetail(activityId)
+  if (!detail) {
+    throw new ApiError(404, 'Not found.', 'not_found')
+  }
+  return detail
 }
 
 function handlePreviewCalendarActivities(path: string) {

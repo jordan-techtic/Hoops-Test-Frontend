@@ -109,6 +109,11 @@ describe('application routes', () => {
       heading: /week calendar/i,
       auth: 'authenticated' as const,
     },
+    {
+      path: '/calendar/year',
+      heading: /annual calendar/i,
+      auth: 'authenticated' as const,
+    },
     { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
   ])('renders $path without console errors', async ({ path, heading, auth }) => {
     authState.status = auth

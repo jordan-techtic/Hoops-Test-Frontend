@@ -23,4 +23,12 @@ describe('preview calendar routes', () => {
     expect(data).toBeDefined()
     expect(Array.isArray(data?.observances)).toBe(true)
   })
+
+  it('resolves calendar activity detail by id', () => {
+    const data = resolvePreviewJson<{ title: string }>(
+      '/calendar/activities/preview-thanksgiving-preorder/',
+      { method: 'GET' },
+    )
+    expect(data?.title).toMatch(/thanksgiving/i)
+  })
 })

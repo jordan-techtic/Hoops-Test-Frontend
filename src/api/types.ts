@@ -157,3 +157,29 @@ export type CalendarAnnotationsQuery = {
   start_date: string
   end_date: string
 }
+
+export type CalendarMoneyMetric = {
+  amount: string
+  currency: string
+}
+
+export type CalendarPercentMetric = {
+  value: string
+  unit: 'percent'
+}
+
+export type CalendarActivityDetailFields = {
+  event: string | null
+  event_cover_url: string | null
+  description: string | null
+  ab_testing: string | null
+  disabled: string | null
+  active_subscribers: number | null
+  estimated_recipients: number | null
+  estimated_revenue: CalendarMoneyMetric | null
+  conversion_metric: CalendarPercentMetric | null
+}
+
+export type CalendarActivityDetailResponse = CalendarActivity & {
+  detail: CalendarActivityDetailFields
+}

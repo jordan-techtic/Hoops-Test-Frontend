@@ -3,6 +3,7 @@ import { ApiError } from './errors'
 import type {
   CalendarActivitiesQuery,
   CalendarActivitiesResponse,
+  CalendarActivityDetailResponse,
   CalendarAnnotationsQuery,
   CalendarAnnotationsResponse,
 } from './types'
@@ -39,6 +40,21 @@ export async function fetchCalendarAnnotations(
   signal?: AbortSignal,
 ): Promise<CalendarAnnotationsResponse> {
   return apiRequest<CalendarAnnotationsResponse>(buildCalendarAnnotationsPath(query), {
+    method: 'GET',
+    signal,
+  })
+}
+
+export function buildCalendarActivityDetailPath(activityId: string): string {
+  const encoded = encodeURIComponent(activityId)
+  return `/calendar/activities/${encoded}/`
+}
+
+export async function fetchCalendarActivityDetail(
+  activityId: string,
+  signal?: AbortSignal,
+): Promise<CalendarActivityDetailResponse> {
+  return apiRequest<CalendarActivityDetailResponse>(buildCalendarActivityDetailPath(activityId), {
     method: 'GET',
     signal,
   })

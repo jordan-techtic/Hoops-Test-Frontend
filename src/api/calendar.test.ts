@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { writeTokens } from '../auth/tokenStorage'
 import {
   buildCalendarActivitiesPath,
+  buildCalendarActivityDetailPath,
   buildCalendarAnnotationsPath,
   fetchCalendarActivities,
+  fetchCalendarActivityDetail,
 } from './calendar'
-import type { CalendarActivitiesResponse } from './types'
+import type { CalendarActivitiesResponse, CalendarActivityDetailResponse } from './types'
 
 vi.mock('../config/env', () => ({
   isDesignPreview: () => false,
@@ -68,4 +70,49 @@ describe('calendar API', () => {
     expect(data.count).toBe(1)
     expect(data.results[0]?.title).toBe('Activity title')
   })
+
+  it('builds activity detail paths with encoded identifiers', () => {
+    expect(buildCalendarActivityDetailPath('activity-id')).toBe('/calendar/activities/activity-id/')
+    expect(buildCalendarActivityDetailPath('id/with/slash')).toBe(
+      '/calendar/activities/id%2Fwith%2Fslash/',
+    )
+  })
+
+  it('loads activity detail from the contract endpoint', async () => {
+    const detailBody: CalendarActivityDetailResponse = {
+      id: 'activity-id',
+      title: 'Activity title',
+      start_date: '2026-09-01',
+      end_date: '2026-09-13',
+      campaign_code: 'C3-M9-Y26',
+      activity_type: 'content',
+      detail: {
+        event: null,
+        event_cover_url: null,
+        description: null,
+        ab_testing: null,
+        disabled: null,
+        active_subscribers: null,
+        estimated_recipients: null,
+        estimated_revenue: null,
+        conversion_metric: null,
+      },
+    }
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        jsonResponse(detailBody),
+      ),
+    )
+    const data = await fetchCalendarActivityDetail('activity-id')
+    expect(data.id).toBe('activity-id')
+    expect(data.detail.description).toBeNull()
+  })
 })
+
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  })
+}
