@@ -1,0 +1,142 @@
+.si {
+  --si-bg: #fff9f3;
+  --si-surface: #ffffff;
+  --si-border: #e2d9d0;
+  --si-text: #231f20;
+  --si-muted: #686868;
+  --si-primary: #a21d35;
+  --si-primary-hover: #8a172c;
+  --si-danger: #b3261e;
+
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px 16px;
+  background: var(--si-bg);
+  color: var(--si-text);
+  font-family: 'Onest', 'Inter', system-ui, sans-serif;
+}
+
+.si__brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.si__logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.si__brand-title {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.si__brand-tagline {
+  margin: 2px 0 0;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--si-muted);
+}
+
+.si__card {
+  width: 100%;
+  max-width: 400px;
+  padding: 32px;
+  background: var(--si-surface);
+  border: 1px solid var(--si-border);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgb(35 31 32 / 6%);
+}
+
+.si__title {
+  margin: 0 0 4px;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.si__subtitle {
+  margin: 0 0 24px;
+  font-size: 0.875rem;
+  color: var(--si-muted);
+}
+
+.si__form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.si__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.si__field label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--si-muted);
+}
+
+.si__field input {
+  height: 44px;
+  padding: 0 12px;
+  font: inherit;
+  color: var(--si-text);
+  background: var(--si-surface);
+  border: 1px solid var(--si-border);
+  border-radius: 8px;
+}
+
+.si__field input:focus-visible {
+  outline: 2px solid var(--si-primary);
+  outline-offset: 1px;
+}
+
+.si__field input[aria-invalid='true'] {
+  border-color: var(--si-danger);
+}
+
+.si__error {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--si-danger);
+}
+
+.si__submit {
+  height: 44px;
+  margin-top: 4px;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: var(--si-primary);
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.si__submit:hover:not(:disabled) {
+  background: var(--si-primary-hover);
+}
+
+.si__submit:focus-visible {
+  outline: 2px solid var(--si-primary);
+  outline-offset: 2px;
+}
+
+.si__submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

@@ -99,9 +99,9 @@ describe('application routes', () => {
   })
 
   it.each([
-    { path: '/', heading: /welcome to hoops/i, auth: 'authenticated' as const },
+    { path: '/', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' as const },
-    { path: '/app', heading: /application area/i, auth: 'authenticated' as const },
+    { path: '/app', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' as const },
     { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
