@@ -1,5 +1,7 @@
 import type {
   AuthStatusResponse,
+  CalendarActivitiesResponse,
+  CalendarAnnotationsResponse,
   HealthResponse,
   ManageUsersListResponse,
   PasswordLastUpdatedResponse,
@@ -31,6 +33,16 @@ export const mockUserProfile: ProfileResponse = {
 
 export const mockPasswordLastUpdated: PasswordLastUpdatedResponse = {
   last_changed_at: '2025-08-18T12:00:00.000Z',
+}
+
+export const mockCalendarActivities: CalendarActivitiesResponse = {
+  count: 0,
+  results: [],
+}
+
+export const mockCalendarAnnotations: CalendarAnnotationsResponse = {
+  observances: [],
+  overlays: [],
 }
 
 export const mockManageUsersList: ManageUsersListResponse = {
@@ -104,6 +116,14 @@ export function createContractFetchMock(): typeof fetch {
 
     if (path.startsWith('/api/manage-users/users/') && method === 'GET') {
       return jsonResponse(mockManageUsersList)
+    }
+
+    if (path === '/api/calendar/activities/' && method === 'GET') {
+      return jsonResponse(mockCalendarActivities)
+    }
+
+    if (path === '/api/calendar/annotations/' && method === 'GET') {
+      return jsonResponse(mockCalendarAnnotations)
     }
 
     if (path.startsWith('/api/media/private/avatars/') && method === 'GET') {

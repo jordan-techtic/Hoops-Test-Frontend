@@ -1,5 +1,9 @@
 import { ApiError } from './errors'
 import {
+  getPreviewCalendarActivities,
+  getPreviewCalendarAnnotations,
+} from './previewCalendarData'
+import {
   applyPreviewProfilePatch,
   getPreviewManageUsersList,
   getPreviewPasswordLastUpdated,
@@ -120,7 +124,39 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
     return handlePreviewUserStatus(statusMatch[1], options.body) as T
   }
 
+  if (normalized === '/calendar/activities/' && method === 'GET') {
+    return handlePreviewCalendarActivities(path) as T
+  }
+
+  if (normalized === '/calendar/annotations/' && method === 'GET') {
+    return handlePreviewCalendarAnnotations(path) as T
+  }
+
   return undefined
+}
+
+function handlePreviewCalendarActivities(path: string) {
+  const params = parseQueryFromPath(path)
+  const start = params.get('start') ?? ''
+  const end = params.get('end') ?? ''
+  const activityType = params.get('activity_type')
+  if (!start || !end) {
+    throw new ApiError(400, 'start: This field is required.', 'invalid')
+  }
+  if (activityType && activityType !== 'content') {
+    throw new ApiError(400, 'Unsupported activity_type.', 'invalid')
+  }
+  return getPreviewCalendarActivities(start, end, activityType === 'content' ? 'content' : undefined)
+}
+
+function handlePreviewCalendarAnnotations(path: string) {
+  const params = parseQueryFromPath(path)
+  const startDate = params.get('start_date') ?? ''
+  const endDate = params.get('end_date') ?? ''
+  if (!startDate || !endDate) {
+    throw new ApiError(400, 'start_date: This field is required.', 'invalid')
+  }
+  return getPreviewCalendarAnnotations(startDate, endDate)
 }
 
 function parseQueryFromPath(path: string): URLSearchParams {

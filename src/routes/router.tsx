@@ -5,6 +5,7 @@ import { RequireManageUsers } from '../auth/RequireManageUsers'
 import { ManageUsers } from '../pages/ManageUsers'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
+import { WeekCalendar } from '../pages/WeekCalendar'
 
 export const routeConfig: RouteObject[] = [
   { path: '/', element: <Navigate to="/my-profile" replace /> },
@@ -25,6 +26,14 @@ export const routeConfig: RouteObject[] = [
         <RequireManageUsers>
           <ManageUsers />
         </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/calendar/week',
+    element: (
+      <RequireAuth>
+        <WeekCalendar />
       </RequireAuth>
     ),
   },
