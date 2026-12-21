@@ -238,7 +238,11 @@ export function ActivityDetailOverlay({
                     <span className="ac-overlay__empty">—</span>
                   )}
                 </div>
-                <KlaviyoRow label="A/B Testing" value={fields?.ab_testing ?? fields?.disabled} />
+                <KlaviyoRow
+                  label="A/B Testing"
+                  value={fields?.ab_testing ?? fields?.disabled}
+                  mutedValue
+                />
               </div>
             </section>
 
@@ -275,12 +279,26 @@ export function ActivityDetailOverlay({
   )
 }
 
-function KlaviyoRow({ label, value }: { label: string; value?: string | null }) {
+function KlaviyoRow({
+  label,
+  value,
+  mutedValue = false,
+}: {
+  label: string
+  value?: string | null
+  mutedValue?: boolean
+}) {
   return (
     <div className="ac-overlay__klaviyo-row">
       <span>{label}</span>
       {value && value.trim() !== '' ? (
-        <span className="ac-overlay__klaviyo-value">{value}</span>
+        <span
+          className={
+            mutedValue ? 'ac-overlay__klaviyo-value--muted' : 'ac-overlay__klaviyo-value'
+          }
+        >
+          {value}
+        </span>
       ) : (
         <span className="ac-overlay__empty">—</span>
       )}

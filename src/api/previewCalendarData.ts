@@ -119,15 +119,15 @@ export const previewCalendarAnnotations: CalendarAnnotationsResponse = {
     { id: 'obs-patriot', name: 'Patriot Day', date: '2026-09-11' },
     { id: 'obs-grandparents', name: 'Grandparents Day', date: '2026-09-13' },
     { id: 'obs-constitution', name: 'Constitution Day', date: '2026-09-17' },
-    { id: 'obs-christmas', name: 'Christmas', date: '2026-09-20' },
+    { id: 'obs-christmas', name: 'Christmas', date: '2026-12-25' },
   ],
   overlays: [
     {
       id: 'ov-world-cup',
       label: 'World Cup',
       color: '#76AB55',
-      start_date: '2026-09-01',
-      end_date: '2026-09-30',
+      start_date: '2026-01-01',
+      end_date: '2026-12-31',
     },
     {
       id: 'ov-cherry',

@@ -26,7 +26,16 @@ import {
   monthDividerLabel,
   yearDateRange,
 } from '../utils/annualCalendarDates'
-import { activityOverlapsDay, formatOverlayRange, isToday } from '../utils/weekCalendarDates'
+import {
+  activityEndDate,
+  activityOverlapsDay,
+  formatOverlayRange,
+  formatShortMonthDay,
+  isToday,
+  parseIsoDateOnly,
+  spanColumnsInWeek,
+  startOfWeekMonday,
+} from '../utils/weekCalendarDates'
 import '../styles/my-profile.css'
 import '../styles/week-calendar.css'
 import '../styles/annual-calendar.css'
@@ -61,6 +70,12 @@ function isPastDay(day: Date, now = new Date()): boolean {
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
   const dayStart = new Date(day.getFullYear(), day.getMonth(), day.getDate())
   return dayStart < todayStart
+}
+
+function isMultiDayActivity(activity: CalendarActivity): boolean {
+  const start = parseIsoDateOnly(activity.start_date)
+  const end = activityEndDate(activity.start_date, activity.end_date)
+  return end.getTime() > start.getTime()
 }
 
 export function AnnualCalendar() {
@@ -215,8 +230,15 @@ export function AnnualCalendar() {
       return
     }
     previewOpened.current = true
+    const septemberMarker = document.getElementById('ac-month-september')
+    septemberMarker?.scrollIntoView({ block: 'start' })
     void openActivity(PREVIEW_ANNUAL_OVERLAY_ACTIVITY_ID)
   }, [loadState, openActivity])
+
+  const spanActivities = useMemo(
+    () => activities.filter(isMultiDayActivity),
+    [activities],
+  )
 
   const primaryOverlay = useMemo(
     () => overlays.find((overlay) => overlay.label === 'World Cup'),
@@ -324,19 +346,29 @@ export function AnnualCalendar() {
               </aside>
 
               <div className="ac-annual-scroll">
-                <div className="wc-grid">
-                  {months.map((monthIndex) => (
-                    <MonthGrid
-                      key={monthIndex}
-                      year={displayYear}
-                      monthIndex={monthIndex}
-                      activities={activities}
-                      observances={observances}
-                      historicalView={historicalView}
-                      selectedActivityId={selectedActivityId}
-                      onSelectActivity={(id) => void openActivity(id)}
-                    />
-                  ))}
+                <div className="wc-grid ac-annual-grid">
+                  <div className="wc-grid__head" role="row">
+                    {WEEKDAY_LABELS.map((label) => (
+                      <div key={label} className="wc-grid__head-cell" role="columnheader">
+                        {label}
+                      </div>
+                    ))}
+                  </div>
+                  <div className="wc-grid__body">
+                    {months.map((monthIndex) => (
+                      <MonthWeeks
+                        key={monthIndex}
+                        year={displayYear}
+                        monthIndex={monthIndex}
+                        activities={activities}
+                        spanActivities={spanActivities}
+                        observances={observances}
+                        historicalView={historicalView}
+                        selectedActivityId={selectedActivityId}
+                        onSelectActivity={(id) => void openActivity(id)}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -357,10 +389,11 @@ export function AnnualCalendar() {
   )
 }
 
-function MonthGrid({
+function MonthWeeks({
   year,
   monthIndex,
   activities,
+  spanActivities,
   observances,
   historicalView,
   selectedActivityId,
@@ -369,27 +402,74 @@ function MonthGrid({
   year: number
   monthIndex: number
   activities: CalendarActivity[]
+  spanActivities: CalendarActivity[]
   observances: { id: string; name: string; date: string }[]
   historicalView: boolean
   selectedActivityId: string | null
   onSelectActivity: (id: string) => void
 }) {
   const weeks = buildMonthWeeks(year, monthIndex)
+  const isSeptember = monthIndex === 8
 
   return (
     <div className="ac-month-block">
       {monthIndex > 0 ? (
-        <div className="ac-month-divider">{monthDividerLabel(year, monthIndex)}</div>
+        <div
+          className="ac-month-divider"
+          id={isSeptember ? 'ac-month-september' : undefined}
+        >
+          {monthDividerLabel(year, monthIndex)}
+        </div>
       ) : null}
-      <div className="wc-grid__head" role="row">
-        {WEEKDAY_LABELS.map((label) => (
-          <div key={`${monthIndex}-${label}`} className="wc-grid__head-cell" role="columnheader">
-            {label}
-          </div>
-        ))}
-      </div>
-      {weeks.map((week, weekIndex) => (
+      {weeks.map((week, weekIndex) => {
+        const weekMonday = startOfWeekMonday(week.days[0])
+        return (
         <div key={weekIndex} className="wc-week-row">
+          {spanActivities.map((activity) => {
+            const span = spanColumnsInWeek(
+              activity.start_date,
+              activity.end_date,
+              weekMonday,
+            )
+            if (!span) {
+              return null
+            }
+            const start = parseIsoDateOnly(activity.start_date)
+            const end = activityEndDate(activity.start_date, activity.end_date)
+            return (
+              <div
+                key={`span-${activity.id}-${weekIndex}-${monthIndex}`}
+                className="wc-span-card"
+                style={{
+                  gridColumn: `${span.startCol + 1} / ${span.endCol + 2}`,
+                }}
+              >
+                <button
+                  type="button"
+                  className="wc-span-card__inner ac-span-card-button"
+                  aria-pressed={selectedActivityId === activity.id}
+                  onClick={() => onSelectActivity(activity.id)}
+                >
+                  <div className="wc-activity-card__row">
+                    <img
+                      src={activityIconSrc(activity.activity_type)}
+                      alt=""
+                      width={14}
+                      height={14}
+                      aria-hidden
+                    />
+                    <span className="wc-span-card__title">{activity.title}</span>
+                  </div>
+                  <div className="wc-span-card__meta">
+                    <span>
+                      {formatShortMonthDay(start)} - {formatShortMonthDay(end)}
+                    </span>
+                    <span className="wc-span-card__code">{activity.campaign_code}</span>
+                  </div>
+                </button>
+              </div>
+            )
+          })}
           {week.days.map((day) => {
             const dayIso = formatIsoDateOnly(day)
             const inMonth = isDayInMonth(day, year, monthIndex)
@@ -467,7 +547,8 @@ function MonthGrid({
             )
           })}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }
