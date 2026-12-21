@@ -22,8 +22,14 @@ type PreviewRequest = {
   body?: unknown
 }
 
+function stripQueryString(path: string): string {
+  const queryIndex = path.indexOf('?')
+  return queryIndex === -1 ? path : path.slice(0, queryIndex)
+}
+
 function normalizePath(path: string): string {
-  const withLeading = path.startsWith('/') ? path : `/${path}`
+  const withoutQuery = stripQueryString(path)
+  const withLeading = withoutQuery.startsWith('/') ? withoutQuery : `/${withoutQuery}`
   return withLeading.endsWith('/') ? withLeading : `${withLeading}/`
 }
 

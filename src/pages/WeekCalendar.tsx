@@ -30,6 +30,7 @@ import {
   formatActivityRangeShort,
   formatMonthYearLabel,
   isMultiDayInWeek,
+  parseIsoDateLocal,
   startOfWeekMonday,
   toIsoDateLocal,
   weekRangeFromMonday,
@@ -99,11 +100,39 @@ function ActivityCard({ activity }: { activity: CalendarActivity }) {
   )
 }
 
-function OverlayBar({ overlay }: { overlay: CalendarOverlay }) {
+function overlayBarHeight(
+  overlay: CalendarOverlay,
+  weekStart: string,
+  weekEnd: string,
+): number {
+  const spanStart = overlay.start_date > weekStart ? overlay.start_date : weekStart
+  const spanEnd = overlay.end_date < weekEnd ? overlay.end_date : weekEnd
+  const start = parseIsoDateLocal(spanStart)
+  const end = parseIsoDateLocal(spanEnd)
+  const days =
+    Math.max(
+      1,
+      Math.round((end.getTime() - start.getTime()) / 86400000) + 1,
+    )
+  return Math.min(360, Math.max(72, days * 24))
+}
+
+function OverlayBar({
+  overlay,
+  weekStart,
+  weekEnd,
+}: {
+  overlay: CalendarOverlay
+  weekStart: string
+  weekEnd: string
+}) {
   return (
     <div
       className="wc-overlay-bar"
-      style={{ backgroundColor: overlay.color, minHeight: 80 }}
+      style={{
+        backgroundColor: overlay.color,
+        minHeight: overlayBarHeight(overlay, weekStart, weekEnd),
+      }}
       title={overlay.label}
       aria-label={overlay.label}
     >
@@ -186,16 +215,35 @@ export function WeekCalendar() {
     }
     const annotationQuery = { start_date: week.start, end_date: week.end }
 
-    try {
-      const [activities, annotations] = await Promise.all([
-        fetchCalendarActivities(activityQuery),
-        fetchCalendarAnnotations(annotationQuery),
-      ])
+    const activitiesPromise = fetchCalendarActivities(activityQuery)
+    const annotationsPromise = fetchCalendarAnnotations(annotationQuery)
 
-      if (requestId !== loadRequestId.current) {
-        return
-      }
+    const [activitiesResult, annotationsResult] = await Promise.allSettled([
+      activitiesPromise,
+      annotationsPromise,
+    ])
 
+    if (requestId !== loadRequestId.current) {
+      return
+    }
+
+    const denied =
+      (activitiesResult.status === 'rejected' &&
+        activitiesResult.reason instanceof ApiError &&
+        activitiesResult.reason.status === 403) ||
+      (annotationsResult.status === 'rejected' &&
+        annotationsResult.reason instanceof ApiError &&
+        annotationsResult.reason.status === 403)
+
+    if (denied) {
+      setAccessDenied(true)
+      setActivitiesState({ kind: 'idle' })
+      setAnnotationsState({ kind: 'idle' })
+      return
+    }
+
+    if (activitiesResult.status === 'fulfilled') {
+      const activities = activitiesResult.value
       if (activities.count === 0) {
         setActivitiesState({ kind: 'empty', activities: [] })
       } else {
@@ -205,23 +253,19 @@ export function WeekCalendar() {
           activities: activities.results,
         })
       }
-      setAnnotationsState({ kind: 'ready', data: annotations })
-    } catch (error: unknown) {
-      if (requestId !== loadRequestId.current) {
-        return
-      }
-      if (error instanceof ApiError && error.status === 403) {
-        setAccessDenied(true)
-        setActivitiesState({ kind: 'idle' })
-        setAnnotationsState({ kind: 'idle' })
-        return
-      }
+    } else {
+      const error = activitiesResult.reason
       const message =
         error instanceof ApiError
           ? humanizeApiErrorMessage(error.message)
           : 'Could not load calendar data.'
       setActivitiesState({ kind: 'error', message })
-      setAnnotationsState({ kind: 'error', message })
+    }
+
+    if (annotationsResult.status === 'fulfilled') {
+      setAnnotationsState({ kind: 'ready', data: annotationsResult.value })
+    } else {
+      setAnnotationsState({ kind: 'error', message: '' })
     }
   }, [activityFilter, week.end, week.start])
 
@@ -364,6 +408,7 @@ export function WeekCalendar() {
   return (
     <div className="wc-page">
       <header className="wc-top-header">
+        <div className="wc-top-header__inner">
         <div className="wc-top-header__brand">
           <img
             className="wc-top-header__logo"
@@ -395,6 +440,7 @@ export function WeekCalendar() {
             signOut={signOut}
           />
         </div>
+        </div>
       </header>
 
       <CalendarToolbar
@@ -407,6 +453,7 @@ export function WeekCalendar() {
       />
 
       <main className="wc-main">
+        <div className="wc-main__inner">
         {activitiesState.kind === 'loading' ? (
           <p className="wc-status wc-status--loading" role="status" aria-live="polite">
             Loading calendar…
@@ -433,6 +480,7 @@ export function WeekCalendar() {
             activitiesState.kind === 'ready' || activitiesState.kind === 'empty'
           }
         />
+        </div>
       </main>
     </div>
   )
@@ -559,6 +607,7 @@ function CalendarToolbar(props: ToolbarProps) {
 
   return (
     <div className="wc-toolbar">
+      <div className="wc-toolbar__inner">
       <div className="wc-toolbar__left">
         <div className="wc-toolbar__month-nav">
           <button
@@ -596,25 +645,31 @@ function CalendarToolbar(props: ToolbarProps) {
         </div>
       </div>
       <div className="wc-toolbar__right">
-        <button type="button" className="wc-filter-chip" aria-pressed={false}>
-          <img src="/assets/week-calendar/icon-megaphone.svg" alt="" width={14} height={14} />
-          Promotions
-        </button>
-        <button
-          type="button"
-          className={`wc-filter-chip ${activityFilter === 'content' ? 'wc-filter-chip--active' : ''}`}
-          aria-pressed={activityFilter === 'content'}
-          onClick={() =>
-            setActivityFilter((current) => (current === 'content' ? null : 'content'))
-          }
-        >
-          <img src="/assets/week-calendar/icon-document.svg" alt="" width={14} height={14} />
-          Content
-        </button>
-        <button type="button" className="wc-filter-chip wc-filter-chip--focuses" aria-pressed={false}>
-          <img src="/assets/week-calendar/icon-target.svg" alt="" width={14} height={14} />
-          Focuses
-        </button>
+        <div className="wc-toolbar__type-filters">
+          <button type="button" className="wc-filter-chip" aria-pressed={false}>
+            <img src="/assets/week-calendar/icon-megaphone.svg" alt="" width={14} height={14} />
+            Promotions
+          </button>
+          <button
+            type="button"
+            className={`wc-filter-chip ${activityFilter === 'content' ? 'wc-filter-chip--active' : ''}`}
+            aria-pressed={activityFilter === 'content'}
+            onClick={() =>
+              setActivityFilter((current) => (current === 'content' ? null : 'content'))
+            }
+          >
+            <img src="/assets/week-calendar/icon-document.svg" alt="" width={14} height={14} />
+            Content
+          </button>
+          <button
+            type="button"
+            className="wc-filter-chip wc-filter-chip--focuses"
+            aria-pressed={false}
+          >
+            <img src="/assets/week-calendar/icon-target.svg" alt="" width={14} height={14} />
+            Focuses
+          </button>
+        </div>
         <span className="wc-toolbar__divider" aria-hidden />
         <button type="button" className="wc-filter-chip wc-filter-chip--filters" aria-disabled>
           <img src="/assets/week-calendar/icon-filter.svg" alt="" width={14} height={14} />
@@ -629,6 +684,7 @@ function CalendarToolbar(props: ToolbarProps) {
           <img src="/assets/week-calendar/icon-clear.svg" alt="" width={14} height={14} />
           Clear
         </button>
+      </div>
       </div>
     </div>
   )
@@ -652,12 +708,17 @@ function CalendarWeekGrid({
   activitiesReady,
 }: GridProps) {
   return (
-    <div className="wc-grid-shell">
-      <ArchiveOverlays overlays={overlays} />
+    <div className="wc-calendar-block">
+      <div className="wc-grid-shell">
+      <ArchiveOverlays overlays={overlays} weekStart={week.start} weekEnd={week.end} />
       <section className="wc-calendar-panel" aria-labelledby="wc-week-calendar-heading">
         <div className="wc-weekdays" role="row">
-          {WEEKDAY_LABELS.map((label) => (
-            <p key={label} className="wc-weekday" role="columnheader">
+          {WEEKDAY_LABELS.map((label, index) => (
+            <p
+              key={label}
+              className={`wc-weekday${index === 0 ? ' wc-weekday--first' : ''}${index === 6 ? ' wc-weekday--last' : ''}`}
+              role="columnheader"
+            >
               {label}
             </p>
           ))}
@@ -695,18 +756,29 @@ function CalendarWeekGrid({
           </div>
         </div>
       </section>
+      </div>
     </div>
   )
 }
 
-function ArchiveOverlays({ overlays }: { overlays: CalendarOverlay[] }) {
-  if (overlays.length === 0) {
-    return <div className="wc-overlays" aria-hidden />
-  }
+function ArchiveOverlays({
+  overlays,
+  weekStart,
+  weekEnd,
+}: {
+  overlays: CalendarOverlay[]
+  weekStart: string
+  weekEnd: string
+}) {
   return (
-    <div className="wc-overlays" aria-label="Campaign overlays">
+    <div className="wc-overlays" aria-label={overlays.length > 0 ? 'Campaign overlays' : undefined}>
       {overlays.map((overlay) => (
-        <OverlayBar key={overlay.id} overlay={overlay} />
+        <OverlayBar
+          key={overlay.id}
+          overlay={overlay}
+          weekStart={weekStart}
+          weekEnd={weekEnd}
+        />
       ))}
     </div>
   )
