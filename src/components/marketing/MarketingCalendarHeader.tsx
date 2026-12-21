@@ -66,7 +66,7 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
           </div>
         </div>
         <div className="mc-header__actions">
-          <Link className="mc-header__calendar-btn" to="/app">
+          <Link className="mc-header__calendar-btn" to="/calendar/week">
             oPEN CALANDER
           </Link>
           <div className="mc-header__account">

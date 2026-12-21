@@ -106,6 +106,25 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockManageUsersList)
     }
 
+    if (path.startsWith('/api/calendar/activities/') && method === 'GET') {
+      return jsonResponse({ count: 0, results: [] })
+    }
+
+    if (path.startsWith('/api/calendar/annotations/') && method === 'GET') {
+      return jsonResponse({
+        observances: [],
+        overlays: [
+          {
+            id: 'ov1',
+            label: 'World Cup',
+            color: '#76AB55',
+            start_date: '2026-01-01',
+            end_date: '2026-12-31',
+          },
+        ],
+      })
+    }
+
     if (path.startsWith('/api/media/private/avatars/') && method === 'GET') {
       return new Response(null, { status: 404 })
     }

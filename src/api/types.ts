@@ -111,3 +111,49 @@ export type UserStatusPatchResponse = {
   id: number
   status: ManageUserStatus
 }
+
+export type CalendarActivityType = 'content' | 'promotion' | 'focus'
+
+export type CalendarActivity = {
+  id: string
+  title: string
+  start_date: string
+  end_date: string | null
+  campaign_code: string
+  activity_type: CalendarActivityType
+}
+
+export type CalendarActivitiesResponse = {
+  count: number
+  results: CalendarActivity[]
+}
+
+export type CalendarActivitiesQuery = {
+  start: string
+  end: string
+  activity_type?: 'content'
+}
+
+export type CalendarObservance = {
+  id: string
+  name: string
+  date: string
+}
+
+export type CalendarOverlay = {
+  id: string
+  label: string
+  color: string
+  start_date: string
+  end_date: string
+}
+
+export type CalendarAnnotationsResponse = {
+  observances: CalendarObservance[]
+  overlays: CalendarOverlay[]
+}
+
+export type CalendarAnnotationsQuery = {
+  start_date: string
+  end_date: string
+}

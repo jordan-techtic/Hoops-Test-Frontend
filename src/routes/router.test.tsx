@@ -104,6 +104,11 @@ describe('application routes', () => {
     { path: '/app', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' as const },
     { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' as const },
+    {
+      path: '/calendar/week',
+      heading: /week calendar/i,
+      auth: 'authenticated' as const,
+    },
     { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
   ])('renders $path without console errors', async ({ path, heading, auth }) => {
     authState.status = auth

@@ -1,0 +1,186 @@
+import type {
+  CalendarActivitiesResponse,
+  CalendarActivity,
+  CalendarAnnotationsResponse,
+} from './types'
+import { activityOverlapsRange } from '../utils/weekCalendarDates'
+
+const rally: Omit<CalendarActivity, 'id'> = {
+  title: 'Great Prosser Balloon Rally',
+  start_date: '2026-09-03',
+  end_date: '2026-09-09',
+  campaign_code: 'C5-M9-Y26',
+  activity_type: 'content',
+}
+
+const previewActivitiesSeed: CalendarActivity[] = [
+  { id: 'a-rally-content', ...rally },
+  {
+    id: 'a-rally-promo-1',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-03',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-2',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-04',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-3',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-05',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-4',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-06',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-5',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-07',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-6',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-08',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-7',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-09',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-mid',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-14',
+    end_date: null,
+    campaign_code: 'C4-M9-Y26',
+    activity_type: 'promotion',
+  },
+  {
+    id: 'a-rally-promo-late',
+    title: 'Great Prosser Balloon Rally',
+    start_date: '2026-09-21',
+    end_date: null,
+    campaign_code: 'C3-M9-Y26',
+    activity_type: 'promotion',
+  },
+]
+
+function padSeptemberActivities(): CalendarActivity[] {
+  const extras: CalendarActivity[] = []
+  for (let day = 1; day <= 30; day += 1) {
+    for (let slot = 0; slot < 3; slot += 1) {
+      const id = `sep-fill-${day}-${slot}`
+      extras.push({
+        id,
+        title: `Campaign activity ${day}-${slot + 1}`,
+        start_date: `2026-09-${String(day).padStart(2, '0')}`,
+        end_date: null,
+        campaign_code: `C${slot + 1}-M9-Y26`,
+        activity_type: slot === 0 ? 'content' : slot === 1 ? 'promotion' : 'focus',
+      })
+    }
+  }
+  return extras
+}
+
+const allPreviewActivities: CalendarActivity[] = [
+  ...previewActivitiesSeed,
+  ...padSeptemberActivities(),
+]
+
+export const previewCalendarAnnotations: CalendarAnnotationsResponse = {
+  observances: [
+    { id: 'obs-labor', name: 'Labor Day', date: '2026-09-07' },
+    { id: 'obs-patriot', name: 'Patriot Day', date: '2026-09-11' },
+    { id: 'obs-grandparents', name: 'Grandparents Day', date: '2026-09-13' },
+    { id: 'obs-constitution', name: 'Constitution Day', date: '2026-09-17' },
+    { id: 'obs-christmas', name: 'Christmas', date: '2026-09-20' },
+  ],
+  overlays: [
+    {
+      id: 'ov-world-cup',
+      label: 'World Cup',
+      color: '#76AB55',
+      start_date: '2026-09-01',
+      end_date: '2026-09-30',
+    },
+    {
+      id: 'ov-cherry',
+      label: 'Cherry Harvest',
+      color: '#DA002F',
+      start_date: '2026-09-01',
+      end_date: '2026-09-13',
+    },
+    {
+      id: 'ov-fall',
+      label: 'Fall Promo',
+      color: '#F1B743',
+      start_date: '2026-09-14',
+      end_date: '2026-09-30',
+    },
+  ],
+}
+
+export function getPreviewCalendarActivities(
+  start: string,
+  end: string,
+  activityType?: string,
+): CalendarActivitiesResponse {
+  if (activityType && activityType !== 'content') {
+    throw new Error('Unsupported activity_type.')
+  }
+
+  let results = allPreviewActivities.filter((activity) =>
+    activityOverlapsRange(activity.start_date, activity.end_date, start, end),
+  )
+
+  if (activityType === 'content') {
+    results = results.filter((activity) => activity.activity_type === 'content')
+  }
+
+  results = results.sort((a, b) => {
+    if (a.start_date !== b.start_date) {
+      return a.start_date.localeCompare(b.start_date)
+    }
+    return a.id.localeCompare(b.id)
+  })
+
+  return { count: results.length, results }
+}
+
+export function getPreviewCalendarAnnotations(
+  startDate: string,
+  endDate: string,
+): CalendarAnnotationsResponse {
+  const observances = previewCalendarAnnotations.observances.filter((obs) =>
+    activityOverlapsRange(obs.date, obs.date, startDate, endDate),
+  )
+  const overlays = previewCalendarAnnotations.overlays.filter((overlay) =>
+    activityOverlapsRange(overlay.start_date, overlay.end_date, startDate, endDate),
+  )
+  return { observances, overlays }
+}
