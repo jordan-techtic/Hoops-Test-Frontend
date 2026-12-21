@@ -105,6 +105,13 @@ export function spanColumnsInWeek(
   return { startCol, endCol }
 }
 
+export function getDefaultWeekMonday(isPreview: boolean): Date {
+  if (isPreview) {
+    return startOfWeekMonday(parseIsoDateOnly('2026-09-07'))
+  }
+  return startOfWeekMonday(new Date())
+}
+
 export function isToday(date: Date, now = new Date()): boolean {
   return (
     date.getFullYear() === now.getFullYear() &&

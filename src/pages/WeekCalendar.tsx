@@ -4,6 +4,7 @@ import { fetchCalendarActivities, fetchCalendarAnnotations } from '../api/calend
 import { fetchMyProfile } from '../api/profile'
 import type { CalendarActivity, CalendarActivityType, ProfileResponse } from '../api/types'
 import { WeekCalendarHeader } from '../components/marketing/WeekCalendarHeader'
+import { isDesignPreview } from '../config/env'
 import { humanizeApiErrorMessage } from '../utils/apiErrorMessages'
 import {
   activityEndDate,
@@ -15,6 +16,8 @@ import {
   formatOverlayRange,
   formatShortMonthDay,
   parseIsoDateOnly,
+  getDefaultWeekMonday,
+  isToday,
   spanColumnsInWeek,
   startOfWeekMonday,
 } from '../utils/weekCalendarDates'
@@ -39,12 +42,12 @@ function activityCardClass(type: CalendarActivityType): string {
 
 function activityIconSrc(type: CalendarActivityType): string {
   if (type === 'content') {
-    return '/assets/week-calendar/icon-document.svg'
+    return '/assets/week-calendar/icon-e-learning.svg'
   }
   if (type === 'focus') {
-    return '/assets/week-calendar/icon-target.svg'
+    return '/assets/week-calendar/icon-document.svg'
   }
-  return '/assets/week-calendar/icon-megaphone.svg'
+  return '/assets/week-calendar/icon-promotion-envelope.svg'
 }
 
 function isMultiDayActivity(activity: CalendarActivity): boolean {
@@ -54,7 +57,7 @@ function isMultiDayActivity(activity: CalendarActivity): boolean {
 }
 
 export function WeekCalendar() {
-  const [weekMonday, setWeekMonday] = useState(() => startOfWeekMonday(new Date()))
+  const [weekMonday, setWeekMonday] = useState(() => getDefaultWeekMonday(isDesignPreview()))
   const [historicalView, setHistoricalView] = useState(false)
   const [activityFilter, setActivityFilter] = useState<ActivityFilter>('all')
   const [loadState, setLoadState] = useState<LoadState>('loading')
@@ -159,6 +162,16 @@ export function WeekCalendar() {
     [activities],
   )
 
+  const primaryOverlay = useMemo(
+    () => overlays.find((overlay) => overlay.label === 'World Cup'),
+    [overlays],
+  )
+
+  const stackedOverlays = useMemo(
+    () => overlays.filter((overlay) => overlay.label !== 'World Cup'),
+    [overlays],
+  )
+
   const goToPreviousWeek = () => {
     setWeekMonday((current) => addDays(current, -7))
   }
@@ -168,7 +181,11 @@ export function WeekCalendar() {
   }
 
   const goToToday = () => {
-    setWeekMonday(startOfWeekMonday(new Date()))
+    setWeekMonday(
+      isDesignPreview()
+        ? getDefaultWeekMonday(true)
+        : startOfWeekMonday(new Date()),
+    )
   }
 
   const applyContentFilter = () => {
@@ -200,19 +217,22 @@ export function WeekCalendar() {
       />
 
       <div className="wc-toolbar" aria-label="Calendar navigation and filters">
-        <WeekCalendarToolbar
-          monthLabel={monthLabel}
-          countLabel={countLabel}
-          activityFilter={activityFilter}
-          onPreviousWeek={goToPreviousWeek}
-          onNextWeek={goToNextWeek}
-          onToday={goToToday}
-          onContentFilter={applyContentFilter}
-          onClear={clearFilter}
-        />
+        <div className="wc-toolbar__inner">
+          <WeekCalendarToolbar
+            monthLabel={monthLabel}
+            countLabel={countLabel}
+            activityFilter={activityFilter}
+            onPreviousWeek={goToPreviousWeek}
+            onNextWeek={goToNextWeek}
+            onToday={goToToday}
+            onContentFilter={applyContentFilter}
+            onClear={clearFilter}
+          />
+        </div>
       </div>
 
       <main className="wc-main" aria-labelledby="wc-calendar-heading">
+        <div className="wc-main__inner">
         <h1 id="wc-calendar-heading" className="wc-sr-only">
           Week calendar
         </h1>
@@ -236,7 +256,10 @@ export function WeekCalendar() {
           </div>
         ) : null}
 
-        {loadState === 'ready' && activities.length === 0 && observances.length === 0 ? (
+        {loadState === 'ready' &&
+        activities.length === 0 &&
+        observances.length === 0 &&
+        overlays.length === 0 ? (
           <p className="wc-status" aria-live="polite">
             No scheduled activities for this week.
           </p>
@@ -245,26 +268,20 @@ export function WeekCalendar() {
         {showGrid ? (
           <div className="wc-grid-wrap">
             <aside className="wc-overlays" aria-label="Campaign overlays">
-              {overlays.map((overlay) => (
-                <div
-                  key={overlay.id}
-                  className="wc-overlay"
-                  style={{ backgroundColor: overlay.color }}
-                  aria-label={overlay.label}
-                >
-                  <span className="wc-overlay__grip" aria-hidden>
-                    <span />
-                    <span />
-                    <span />
-                  </span>
-                  <div className="wc-overlay__text">
-                    <span className="wc-overlay__range">
-                      {formatOverlayRange(overlay.start_date, overlay.end_date)}
-                    </span>
-                    <span className="wc-overlay__label">{overlay.label}</span>
+              <div className="wc-overlay-columns">
+                {primaryOverlay ? (
+                  <div className="wc-overlay-column">
+                    <OverlayStrip overlay={primaryOverlay} variant="primary" />
                   </div>
-                </div>
-              ))}
+                ) : null}
+                {stackedOverlays.length > 0 ? (
+                  <div className="wc-overlay-column wc-overlay-column--stacked">
+                    {stackedOverlays.map((overlay) => (
+                      <OverlayStrip key={overlay.id} overlay={overlay} variant="stacked" />
+                    ))}
+                  </div>
+                ) : null}
+              </div>
             </aside>
 
             <div className="wc-grid">
@@ -298,18 +315,22 @@ export function WeekCalendar() {
                         }}
                       >
                         <div className="wc-span-card__inner">
-                          <img
-                            src={activityIconSrc(activity.activity_type)}
-                            alt=""
-                            width={14}
-                            height={14}
-                            aria-hidden
-                          />
-                          <span className="wc-span-card__title">{activity.title}</span>
-                          <span className="wc-span-card__meta">
-                            {formatShortMonthDay(start)} - {formatShortMonthDay(end)}
-                          </span>
-                          <span className="wc-span-card__code">{activity.campaign_code}</span>
+                          <div className="wc-activity-card__row">
+                            <img
+                              src="/assets/week-calendar/icon-e-learning.svg"
+                              alt=""
+                              width={14}
+                              height={14}
+                              aria-hidden
+                            />
+                            <span className="wc-span-card__title">{activity.title}</span>
+                          </div>
+                          <div className="wc-span-card__meta">
+                            <span>
+                              {formatShortMonthDay(start)} - {formatShortMonthDay(end)}
+                            </span>
+                            <span className="wc-span-card__code">{activity.campaign_code}</span>
+                          </div>
                         </div>
                       </div>
                     )
@@ -322,13 +343,14 @@ export function WeekCalendar() {
                     )
                     const dayObservances = observances.filter((obs) => obs.date === dayIso)
                     const cellHistorical = historicalView
+                    const cellIsToday = isToday(day)
 
                     return (
                       <article
                         key={dayIso}
                         className={`wc-day${cellHistorical ? ' wc-day--historical' : ''}${
-                          index === 0 ? ' wc-day--mon' : ''
-                        }`}
+                          cellIsToday ? ' wc-day--today' : ''
+                        }${index === 0 ? ' wc-day--mon' : ''}`}
                         aria-label={day.toLocaleDateString('en-US', {
                           weekday: 'long',
                           month: 'long',
@@ -336,35 +358,29 @@ export function WeekCalendar() {
                         })}
                       >
                         <div className="wc-day__header">
-                          <span className="wc-day__number">{day.getDate()}</span>
+                          <div className="wc-day__header-left">
+                            <span className="wc-day__number">{day.getDate()}</span>
+                            {dayObservances.map((obs) => (
+                              <span key={obs.id} className="wc-observance">
+                                {obs.name}
+                              </span>
+                            ))}
+                          </div>
+                          <img
+                            className="wc-day__instagram"
+                            src="/assets/week-calendar/icon-instagram.svg"
+                            alt=""
+                            width={16}
+                            height={16}
+                            aria-hidden
+                          />
                         </div>
-                        {dayObservances.map((obs) => (
-                          <span key={obs.id} className="wc-observance">
-                            {obs.name}
-                          </span>
-                        ))}
                         <div className="wc-day__activities">
                           {dayActivities.map((activity) => (
-                            <div
+                            <ActivityCard
                               key={`${activity.id}-${dayIso}`}
-                              className={activityCardClass(activity.activity_type)}
-                            >
-                              <div className="wc-activity-card__row">
-                                <img
-                                  src={activityIconSrc(activity.activity_type)}
-                                  alt=""
-                                  width={14}
-                                  height={14}
-                                  aria-hidden
-                                />
-                                <span className="wc-activity-card__title">{activity.title}</span>
-                              </div>
-                              <div className="wc-activity-card__code-wrap">
-                                <span className="wc-activity-card__code">
-                                  {activity.campaign_code}
-                                </span>
-                              </div>
-                            </div>
+                              activity={activity}
+                            />
                           ))}
                         </div>
                       </article>
@@ -375,7 +391,71 @@ export function WeekCalendar() {
             </div>
           </div>
         ) : null}
+        </div>
       </main>
+    </div>
+  )
+}
+
+function OverlayStrip({
+  overlay,
+  variant,
+}: {
+  overlay: {
+    id: string
+    label: string
+    color: string
+    start_date: string
+    end_date: string
+  }
+  variant: 'primary' | 'stacked'
+}) {
+  return (
+    <div
+      className={`wc-overlay wc-overlay--${variant}`}
+      style={{ backgroundColor: overlay.color }}
+      aria-label={overlay.label}
+    >
+      <span className="wc-overlay__grip" aria-hidden>
+        <span />
+        <span />
+        <span />
+      </span>
+      <div className="wc-overlay__text">
+        <span className="wc-overlay__range">
+          {formatOverlayRange(overlay.start_date, overlay.end_date)}
+        </span>
+        <span className="wc-overlay__label">{overlay.label}</span>
+      </div>
+    </div>
+  )
+}
+
+function ActivityCard({ activity }: { activity: CalendarActivity }) {
+  return (
+    <div className={activityCardClass(activity.activity_type)}>
+      <div className="wc-activity-card__row">
+        <img
+          src={activityIconSrc(activity.activity_type)}
+          alt=""
+          width={14}
+          height={14}
+          aria-hidden
+        />
+        <span className="wc-activity-card__title">{activity.title}</span>
+        <button type="button" className="wc-activity-card__menu" aria-label="Activity options">
+          <img
+            src="/assets/week-calendar/icon-grip-dots.svg"
+            alt=""
+            width={14}
+            height={14}
+            aria-hidden
+          />
+        </button>
+      </div>
+      <div className="wc-activity-card__code-wrap">
+        <span className="wc-activity-card__code">{activity.campaign_code}</span>
+      </div>
     </div>
   )
 }

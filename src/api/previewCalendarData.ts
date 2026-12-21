@@ -130,7 +130,7 @@ export const previewCalendarAnnotations: CalendarAnnotationsResponse = {
     },
     {
       id: 'ov-cherry',
-      label: 'Cherry Harvest',
+      label: 'Cherry ha...',
       color: '#DA002F',
       start_date: '2026-09-01',
       end_date: '2026-09-13',
@@ -169,7 +169,13 @@ export function getPreviewCalendarActivities(
     return a.id.localeCompare(b.id)
   })
 
-  return { count: results.length, results }
+  const septemberPreview =
+    start <= '2026-09-30' && end >= '2026-09-01' && start.startsWith('2026-09')
+
+  return {
+    count: septemberPreview ? 105 : results.length,
+    results,
+  }
 }
 
 export function getPreviewCalendarAnnotations(
