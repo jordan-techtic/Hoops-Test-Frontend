@@ -1,8 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   buildCalendarActivitiesPath,
+  buildCalendarActivityDetailPath,
   buildCalendarAnnotationsPath,
   fetchCalendarActivities,
+  fetchCalendarActivityDetail,
   fetchCalendarAnnotations,
 } from './calendar'
 
@@ -31,6 +33,12 @@ describe('calendar API paths', () => {
       buildCalendarAnnotationsPath({ start_date: '2026-09-01', end_date: '2026-09-07' }),
     ).toBe('/calendar/annotations/?start_date=2026-09-01&end_date=2026-09-07')
   })
+
+  it('builds activity detail path', () => {
+    expect(buildCalendarActivityDetailPath('activity-123')).toBe(
+      '/calendar/activities/activity-123/',
+    )
+  })
 })
 
 describe('calendar API fetch', () => {
@@ -54,6 +62,38 @@ describe('calendar API fetch', () => {
     await expect(
       fetchCalendarActivities({ start: '2026-09-01', end: '2026-09-07' }),
     ).resolves.toEqual(payload)
+  })
+
+  it('fetches activity detail', async () => {
+    const { writeTokens } = await import('../auth/tokenStorage')
+    writeTokens('test-access', 'test-refresh')
+    const payload = {
+      id: 'a1',
+      title: 'T',
+      start_date: '2026-01-01',
+      end_date: null,
+      campaign_code: 'C1',
+      activity_type: 'content',
+      detail: {
+        event: null,
+        event_cover_url: null,
+        description: null,
+        ab_testing: null,
+        disabled: null,
+        active_subscribers: null,
+        estimated_recipients: null,
+        estimated_revenue: null,
+        conversion_metric: null,
+      },
+    }
+    vi.mocked(fetch).mockResolvedValueOnce(
+      new Response(JSON.stringify(payload), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+
+    await expect(fetchCalendarActivityDetail('a1')).resolves.toEqual(payload)
   })
 
   it('fetches annotations', async () => {

@@ -1,6 +1,7 @@
 import { ApiError } from './errors'
 import {
   getPreviewCalendarActivities,
+  getPreviewCalendarActivityDetail,
   getPreviewCalendarAnnotations,
 } from './previewCalendarData'
 import {
@@ -124,8 +125,14 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
     return handlePreviewUserStatus(statusMatch[1], options.body) as T
   }
 
-  if (normalized.startsWith('/calendar/activities/') && method === 'GET') {
-    return handlePreviewCalendarActivities(path) as T
+  if (method === 'GET' && path.startsWith('/calendar/activities/')) {
+    if (path.includes('?')) {
+      return handlePreviewCalendarActivities(path) as T
+    }
+    const activityDetailMatch = path.match(/^\/calendar\/activities\/([^/]+)\/?$/)
+    if (activityDetailMatch) {
+      return handlePreviewCalendarActivityDetail(activityDetailMatch[1]) as T
+    }
   }
 
   if (normalized.startsWith('/calendar/annotations/') && method === 'GET') {
@@ -151,6 +158,14 @@ function handlePreviewCalendarActivities(path: string) {
       throw new ApiError(400, 'Unsupported activity_type.', 'invalid')
     }
     throw new ApiError(400, message, 'invalid')
+  }
+}
+
+function handlePreviewCalendarActivityDetail(activityId: string) {
+  try {
+    return getPreviewCalendarActivityDetail(decodeURIComponent(activityId))
+  } catch {
+    throw new ApiError(404, 'Not found.', 'not_found')
   }
 }
 

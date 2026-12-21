@@ -157,3 +157,42 @@ export type CalendarAnnotationsQuery = {
   start_date: string
   end_date: string
 }
+
+export type CalendarMoney = {
+  amount: string
+  currency: string
+}
+
+export type CalendarConversionMetric = {
+  value: string
+  unit: string
+}
+
+export type CalendarActivityDetailFields = {
+  event: string | null
+  event_cover_url: string | null
+  description: string | null
+  subject_line?: string | null
+  preview_text?: string | null
+  integration?: string | null
+  klaviyo_campaign_id?: string | null
+  list_segment?: string | null
+  template?: string | null
+  send_type?: string | null
+  ab_testing: string | null
+  disabled: string | null
+  active_subscribers: number | null
+  estimated_recipients: number | null
+  estimated_revenue: CalendarMoney | null
+  conversion_metric: CalendarConversionMetric | null
+}
+
+export type CalendarActivityDetailResponse = {
+  id: string
+  title: string
+  start_date: string
+  end_date: string | null
+  campaign_code: string
+  activity_type: CalendarActivityType
+  detail: CalendarActivityDetailFields
+}

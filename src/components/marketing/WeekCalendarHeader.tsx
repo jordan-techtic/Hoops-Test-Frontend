@@ -162,6 +162,14 @@ export function WeekCalendarHeader({
                 >
                   Week Calendar
                 </Link>
+                <Link
+                  className="mc-header__menu-item"
+                  role="menuitem"
+                  to="/calendar/year"
+                  onClick={() => setMenuOpen(false)}
+                >
+                  Annual Calendar
+                </Link>
                 <button
                   type="button"
                   className="mc-header__menu-item"

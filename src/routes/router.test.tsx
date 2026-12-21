@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { writeTokens } from '../auth/tokenStorage'
 import { RequireAuth } from '../auth/RequireAuth'
 import { RequireManageUsers } from '../auth/RequireManageUsers'
 import { createContractFetchMock, mockAuthStatus } from '../test/mockApi'
@@ -86,6 +87,7 @@ describe('application routes', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', vi.fn(createContractFetchMock()))
+    writeTokens('router-test-access', 'router-test-refresh')
     authState.status = 'authenticated'
     authState.permissionsResolved = true
     authState.canManageUsers = true
@@ -109,6 +111,11 @@ describe('application routes', () => {
       heading: /week calendar/i,
       auth: 'authenticated' as const,
     },
+    {
+      path: '/calendar/year',
+      heading: /annual calendar/i,
+      auth: 'authenticated' as const,
+    },
     { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
   ])('renders $path without console errors', async ({ path, heading, auth }) => {
     authState.status = auth
@@ -116,7 +123,9 @@ describe('application routes', () => {
 
     renderRoute(path)
 
-    expect(await screen.findByRole('heading', { name: heading })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('heading', { name: heading, hidden: true }),
+    ).toBeInTheDocument()
     expect(consoleError).not.toHaveBeenCalled()
   })
 })

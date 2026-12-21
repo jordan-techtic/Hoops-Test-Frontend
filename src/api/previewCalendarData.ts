@@ -1,6 +1,7 @@
 import type {
   CalendarActivitiesResponse,
   CalendarActivity,
+  CalendarActivityDetailResponse,
   CalendarAnnotationsResponse,
 } from './types'
 import { activityOverlapsRange } from '../utils/weekCalendarDates'
@@ -189,4 +190,67 @@ export function getPreviewCalendarAnnotations(
     activityOverlapsRange(overlay.start_date, overlay.end_date, startDate, endDate),
   )
   return { observances, overlays }
+}
+
+export const PREVIEW_ANNUAL_OVERLAY_ACTIVITY_ID = 'a-rally-promo-5'
+
+const previewAnnualDetail: CalendarActivityDetailResponse = {
+  id: PREVIEW_ANNUAL_OVERLAY_ACTIVITY_ID,
+  title: 'Pre-Order for Thanksgiving + Chocolate + Sms Winner',
+  start_date: '2026-09-09',
+  end_date: '2026-09-09',
+  campaign_code: 'C3-M9-Y26',
+  activity_type: 'promotion',
+  detail: {
+    event: 'Event',
+    event_cover_url: '/assets/annual-calendar/event-cover.png',
+    description:
+      'Join us for the annual hot air balloon rally in Prosser! We will be conducting live photography coverage, scheduling local content, and organizing a client meet-up at the sunset launch event.',
+    subject_line: 'Want FREE shipping for the holidays? 🎁',
+    preview_text: 'Including chocolate! Pre-order today.',
+    integration: 'klaviyo',
+    klaviyo_campaign_id: 'KLV-2026-0915',
+    list_segment: 'Active Subscribers',
+    template: 'September Sale Template',
+    send_type: 'Sending',
+    ab_testing: 'Disabled',
+    disabled: 'Disabled',
+    active_subscribers: null,
+    estimated_recipients: 24500,
+    estimated_revenue: { amount: '6338.18', currency: 'USD' },
+    conversion_metric: { value: '63.17', unit: 'percent' },
+  },
+}
+
+export function getPreviewCalendarActivityDetail(
+  activityId: string,
+): CalendarActivityDetailResponse {
+  const activity = allPreviewActivities.find((row) => row.id === activityId)
+  if (!activity) {
+    throw new Error('Activity not found.')
+  }
+
+  if (activityId === PREVIEW_ANNUAL_OVERLAY_ACTIVITY_ID) {
+    return { ...previewAnnualDetail }
+  }
+
+  return {
+    id: activity.id,
+    title: activity.title,
+    start_date: activity.start_date,
+    end_date: activity.end_date,
+    campaign_code: activity.campaign_code,
+    activity_type: activity.activity_type,
+    detail: {
+      event: null,
+      event_cover_url: null,
+      description: null,
+      ab_testing: null,
+      disabled: null,
+      active_subscribers: null,
+      estimated_recipients: null,
+      estimated_revenue: null,
+      conversion_metric: null,
+    },
+  }
 }

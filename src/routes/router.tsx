@@ -5,6 +5,7 @@ import { RequireManageUsers } from '../auth/RequireManageUsers'
 import { ManageUsers } from '../pages/ManageUsers'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
+import { AnnualCalendar } from '../pages/AnnualCalendar'
 import { WeekCalendar } from '../pages/WeekCalendar'
 
 export const routeConfig: RouteObject[] = [
@@ -16,6 +17,14 @@ export const routeConfig: RouteObject[] = [
     element: (
       <RequireAuth>
         <MyProfilePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/calendar/year',
+    element: (
+      <RequireAuth>
+        <AnnualCalendar />
       </RequireAuth>
     ),
   },

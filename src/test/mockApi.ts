@@ -107,7 +107,30 @@ export function createContractFetchMock(): typeof fetch {
     }
 
     if (path.startsWith('/api/calendar/activities/') && method === 'GET') {
-      return jsonResponse({ count: 0, results: [] })
+      const isActivityList =
+        path === '/api/calendar/activities/' || url.searchParams.has('start')
+      if (isActivityList) {
+        return jsonResponse({ count: 0, results: [] })
+      }
+      return jsonResponse({
+        id: 'preview-id',
+        title: 'Preview activity',
+        start_date: '2026-09-09',
+        end_date: null,
+        campaign_code: 'C3-M9-Y26',
+        activity_type: 'promotion',
+        detail: {
+          event: 'Event',
+          event_cover_url: null,
+          description: null,
+          ab_testing: null,
+          disabled: null,
+          active_subscribers: null,
+          estimated_recipients: null,
+          estimated_revenue: null,
+          conversion_metric: null,
+        },
+      })
     }
 
     if (path.startsWith('/api/calendar/annotations/') && method === 'GET') {
