@@ -33,9 +33,9 @@ import {
   formatShortMonthDay,
   isToday,
   parseIsoDateOnly,
-  spanColumnsInWeek,
   startOfWeekMonday,
 } from '../utils/weekCalendarDates'
+import { layoutWeekSpanLanes } from '../utils/calendarSpanLanes'
 import '../styles/my-profile.css'
 import '../styles/week-calendar.css'
 import '../styles/annual-calendar.css'
@@ -100,6 +100,7 @@ export function AnnualCalendar() {
   const [activityDetail, setActivityDetail] = useState<CalendarActivityDetailResponse | null>(
     null,
   )
+  const [overlayReturnFocus, setOverlayReturnFocus] = useState<HTMLElement | null>(null)
 
   const listGeneration = useRef(0)
   const detailGeneration = useRef(0)
@@ -154,7 +155,8 @@ export function AnnualCalendar() {
     }
   }, [activityFilter, yearEnd, yearStart])
 
-  const openActivity = useCallback(async (activityId: string) => {
+  const openActivity = useCallback(async (activityId: string, returnFocus?: HTMLElement | null) => {
+    setOverlayReturnFocus(returnFocus ?? null)
     const generation = ++detailGeneration.current
     setSelectedActivityId(activityId)
     setOverlayOpen(true)
@@ -196,6 +198,7 @@ export function AnnualCalendar() {
     setDetailLoadState('idle')
     setDetailError(null)
     setActivityDetail(null)
+    setOverlayReturnFocus(null)
   }, [])
 
   useEffect(() => {
@@ -365,7 +368,7 @@ export function AnnualCalendar() {
                         observances={observances}
                         historicalView={historicalView}
                         selectedActivityId={selectedActivityId}
-                        onSelectActivity={(id) => void openActivity(id)}
+                        onSelectActivity={(id, trigger) => void openActivity(id, trigger)}
                       />
                     ))}
                   </div>
@@ -384,6 +387,7 @@ export function AnnualCalendar() {
         }
         errorMessage={detailError}
         detail={activityDetail}
+        returnFocusTo={overlayReturnFocus}
       />
     </div>
   )
@@ -406,7 +410,7 @@ function MonthWeeks({
   observances: { id: string; name: string; date: string }[]
   historicalView: boolean
   selectedActivityId: string | null
-  onSelectActivity: (id: string) => void
+  onSelectActivity: (id: string, trigger: HTMLElement | null) => void
 }) {
   const weeks = buildMonthWeeks(year, monthIndex)
   const isSeptember = monthIndex === 8
@@ -423,17 +427,17 @@ function MonthWeeks({
       ) : null}
       {weeks.map((week, weekIndex) => {
         const weekMonday = startOfWeekMonday(week.days[0])
+        const weekSpanLayout = layoutWeekSpanLanes(spanActivities, weekMonday)
         return (
-        <div key={weekIndex} className="wc-week-row">
-          {spanActivities.map((activity) => {
-            const span = spanColumnsInWeek(
-              activity.start_date,
-              activity.end_date,
-              weekMonday,
-            )
-            if (!span) {
-              return null
-            }
+        <div
+          key={weekIndex}
+          className="wc-week-row"
+          style={{
+            gridTemplateRows: `repeat(${weekSpanLayout.laneCount}, auto) 1fr`,
+          }}
+        >
+          {weekSpanLayout.spans.map((placed) => {
+            const activity = placed.activity
             const start = parseIsoDateOnly(activity.start_date)
             const end = activityEndDate(activity.start_date, activity.end_date)
             return (
@@ -441,14 +445,16 @@ function MonthWeeks({
                 key={`span-${activity.id}-${weekIndex}-${monthIndex}`}
                 className="wc-span-card"
                 style={{
-                  gridColumn: `${span.startCol + 1} / ${span.endCol + 2}`,
+                  gridColumn: `${placed.startCol + 1} / ${placed.endCol + 2}`,
+                  gridRow: placed.lane + 1,
+                  marginTop: placed.lane === 0 ? 36 : 4,
                 }}
               >
                 <button
                   type="button"
                   className="wc-span-card__inner ac-span-card-button"
                   aria-pressed={selectedActivityId === activity.id}
-                  onClick={() => onSelectActivity(activity.id)}
+                  onClick={(event) => onSelectActivity(activity.id, event.currentTarget)}
                 >
                   <div className="wc-activity-card__row">
                     <img
@@ -488,6 +494,7 @@ function MonthWeeks({
                 className={`wc-day${historicalCell ? ' wc-day--historical' : ''}${
                   outsideMonth ? ' wc-day--outside' : ''
                 }${isToday(day) ? ' wc-day--today' : ''}`}
+                style={{ gridRow: weekSpanLayout.laneCount + 1 }}
               >
                 <div className="wc-day__header">
                   <div className="wc-day__header-left">
@@ -516,7 +523,7 @@ function MonthWeeks({
                       type="button"
                       className="ac-activity-button"
                       aria-pressed={selectedActivityId === activity.id}
-                      onClick={() => onSelectActivity(activity.id)}
+                      onClick={(event) => onSelectActivity(activity.id, event.currentTarget)}
                     >
                       <div className={activityCardClass(activity.activity_type)}>
                         <div className="wc-activity-card__row">

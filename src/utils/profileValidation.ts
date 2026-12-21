@@ -58,7 +58,6 @@ export function profileValuesToPatch(
     first_name: values.first_name.trim(),
     last_name: values.last_name.trim(),
     phone: values.phone.trim(),
-    role: values.role.trim(),
     bio: values.bio.trim(),
   }
 

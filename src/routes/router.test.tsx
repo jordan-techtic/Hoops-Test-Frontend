@@ -13,6 +13,8 @@ const authState = vi.hoisted(() => ({
   status: 'authenticated' as 'unknown' | 'authenticated' | 'unauthenticated',
   permissionsResolved: true,
   canManageUsers: true,
+  permissionsProbeError: false,
+  retryPermissionProbe: vi.fn(),
   user: {
     authenticated: true,
     user_id: 4,

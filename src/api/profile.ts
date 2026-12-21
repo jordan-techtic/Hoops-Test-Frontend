@@ -1,4 +1,4 @@
-import { apiRequest } from './client'
+import { apiRequest, getAuthSessionGeneration } from './client'
 import { writeTokens } from '../auth/tokenStorage'
 import type {
   PasswordChangeBody,
@@ -30,12 +30,16 @@ export async function fetchPasswordLastUpdated(
 }
 
 export async function changeMyPassword(body: PasswordChangeBody): Promise<PasswordChangeResponse> {
+  const sessionAtStart = getAuthSessionGeneration()
   const data = await apiRequest<PasswordChangeResponse>('/me/password/', {
     method: 'POST',
     body,
+    allowSuccessDespiteSessionChange: true,
   })
-  writeTokens(data.access, data.refresh)
-  resetRefreshQueue()
+  if (sessionAtStart === getAuthSessionGeneration()) {
+    writeTokens(data.access, data.refresh)
+    resetRefreshQueue()
+  }
   return data
 }
 

@@ -6,6 +6,7 @@ import {
   formatIntegerCount,
   formatPercentValue,
 } from '../../utils/calendarFormat'
+import { formatAbTestingLabel } from '../../utils/overlayDetailFormat'
 
 type ActivityDetailOverlayProps = {
   open: boolean
@@ -13,7 +14,11 @@ type ActivityDetailOverlayProps = {
   loadState: 'loading' | 'ready' | 'error'
   errorMessage: string | null
   detail: CalendarActivityDetailResponse | null
+  returnFocusTo?: HTMLElement | null
 }
+
+const FOCUSABLE =
+  'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 function DetailField({
   label,
@@ -41,31 +46,69 @@ export function ActivityDetailOverlay({
   loadState,
   errorMessage,
   detail,
+  returnFocusTo,
 }: ActivityDetailOverlayProps) {
   const panelRef = useRef<HTMLElement>(null)
   const closeRef = useRef<HTMLButtonElement>(null)
   const titleId = useId()
+  const previousFocusRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
     if (!open) {
       return
     }
-    closeRef.current?.focus()
+
+    previousFocusRef.current =
+      returnFocusTo ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null)
+
     const previousOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
+
+    const focusClose = () => {
+      closeRef.current?.focus()
+    }
+    const focusTimer = window.requestAnimationFrame(focusClose)
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose()
+        return
+      }
+      if (event.key !== 'Tab' || !panelRef.current) {
+        return
+      }
+      const focusables = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE),
+      ).filter((node) => !node.hasAttribute('disabled') && node.tabIndex !== -1)
+
+      if (focusables.length === 0) {
+        event.preventDefault()
+        return
+      }
+
+      const first = focusables[0]
+      const last = focusables[focusables.length - 1]
+      const active = document.activeElement
+
+      if (event.shiftKey && active === first) {
+        event.preventDefault()
+        last.focus()
+      } else if (!event.shiftKey && active === last) {
+        event.preventDefault()
+        first.focus()
       }
     }
+
     document.addEventListener('keydown', onKeyDown)
 
     return () => {
+      window.cancelAnimationFrame(focusTimer)
       document.body.style.overflow = previousOverflow
       document.removeEventListener('keydown', onKeyDown)
+      const target = returnFocusTo ?? previousFocusRef.current
+      target?.focus()
     }
-  }, [open, onClose])
+  }, [open, onClose, returnFocusTo])
 
   if (!open) {
     return null
@@ -78,6 +121,9 @@ export function ActivityDetailOverlay({
   const revenue =
     fields?.estimated_revenue &&
     formatCurrencyAmount(fields.estimated_revenue.amount, fields.estimated_revenue.currency)
+  const activeSubscribers =
+    fields?.active_subscribers != null ? formatIntegerCount(fields.active_subscribers) : null
+  const abTestingLabel = formatAbTestingLabel(fields?.ab_testing, fields?.disabled)
 
   return (
     <div className="ac-overlay-backdrop" role="presentation" onClick={onClose}>
@@ -86,9 +132,36 @@ export function ActivityDetailOverlay({
         className="ac-overlay-panel"
         role="dialog"
         aria-modal="true"
-        aria-labelledby={titleId}
+        aria-labelledby={loadState === 'ready' && detail ? titleId : undefined}
+        aria-label={loadState !== 'ready' || !detail ? 'Activity details' : undefined}
         onClick={(event) => event.stopPropagation()}
       >
+        <div className="ac-overlay__head">
+          {loadState === 'ready' && fields?.event ? (
+            <span className="ac-overlay__type-tag">
+              <span className="ac-overlay__type-dot" aria-hidden />
+              {fields.event}
+            </span>
+          ) : (
+            <span />
+          )}
+          <button
+            ref={closeRef}
+            type="button"
+            className="ac-overlay__close"
+            aria-label="Close"
+            onClick={onClose}
+          >
+            <img
+              src="/assets/annual-calendar/icon-close-24.svg"
+              alt=""
+              width={24}
+              height={24}
+              aria-hidden
+            />
+          </button>
+        </div>
+
         {loadState === 'loading' ? (
           <p className="ac-overlay__status" aria-live="polite">
             Loading activity details…
@@ -103,32 +176,6 @@ export function ActivityDetailOverlay({
 
         {loadState === 'ready' && detail ? (
           <>
-            <div className="ac-overlay__head">
-              {fields?.event ? (
-                <span className="ac-overlay__type-tag">
-                  <span className="ac-overlay__type-dot" aria-hidden />
-                  {fields.event}
-                </span>
-              ) : (
-                <span />
-              )}
-              <button
-                ref={closeRef}
-                type="button"
-                className="ac-overlay__close"
-                aria-label="Close"
-                onClick={onClose}
-              >
-                <img
-                  src="/assets/annual-calendar/icon-close-24.svg"
-                  alt=""
-                  width={24}
-                  height={24}
-                  aria-hidden
-                />
-              </button>
-            </div>
-
             <div className="ac-overlay__intro">
               <h2 id={titleId} className="ac-overlay__title">
                 {detail.title}
@@ -205,11 +252,11 @@ export function ActivityDetailOverlay({
                         height={20}
                         aria-hidden
                       />
-                      <span>
-                        {detail.end_date
-                          ? formatDisplayDate(detail.end_date)
-                          : formatDisplayDate(detail.start_date)}
-                      </span>
+                      {detail.end_date ? (
+                        <span>{formatDisplayDate(detail.end_date)}</span>
+                      ) : (
+                        <span className="ac-overlay__empty">—</span>
+                      )}
                     </span>
                   </DetailField>
                 </div>
@@ -238,11 +285,7 @@ export function ActivityDetailOverlay({
                     <span className="ac-overlay__empty">—</span>
                   )}
                 </div>
-                <KlaviyoRow
-                  label="A/B Testing"
-                  value={fields?.ab_testing ?? fields?.disabled}
-                  mutedValue
-                />
+                <KlaviyoRow label="A/B Testing" value={abTestingLabel} mutedValue />
               </div>
             </section>
 
@@ -250,7 +293,15 @@ export function ActivityDetailOverlay({
               <h3 className="ac-overlay__metrics-title">Conversion metric</h3>
               <div className="ac-overlay__metric-cards">
                 <div className="ac-overlay__metric-card">
-                  <span className="ac-overlay__metric-label">Open rate</span>
+                  <span className="ac-overlay__metric-label">Active subscribers</span>
+                  {activeSubscribers ? (
+                    <span className="ac-overlay__metric-value">{activeSubscribers}</span>
+                  ) : (
+                    <span className="ac-overlay__empty">—</span>
+                  )}
+                </div>
+                <div className="ac-overlay__metric-card">
+                  <span className="ac-overlay__metric-label">Conversion</span>
                   {conversion ? (
                     <span className="ac-overlay__metric-value ac-overlay__metric-value--positive">
                       {conversion}
@@ -288,10 +339,11 @@ function KlaviyoRow({
   value?: string | null
   mutedValue?: boolean
 }) {
+  const hasValue = value !== undefined && value !== null && value.trim() !== ''
   return (
     <div className="ac-overlay__klaviyo-row">
       <span>{label}</span>
-      {value && value.trim() !== '' ? (
+      {hasValue ? (
         <span
           className={
             mutedValue ? 'ac-overlay__klaviyo-value--muted' : 'ac-overlay__klaviyo-value'

@@ -18,9 +18,9 @@ import {
   parseIsoDateOnly,
   getDefaultWeekMonday,
   isToday,
-  spanColumnsInWeek,
   startOfWeekMonday,
 } from '../utils/weekCalendarDates'
+import { layoutWeekSpanLanes } from '../utils/calendarSpanLanes'
 import '../styles/my-profile.css'
 import '../styles/week-calendar.css'
 
@@ -162,6 +162,11 @@ export function WeekCalendar() {
     [activities],
   )
 
+  const weekSpanLayout = useMemo(
+    () => layoutWeekSpanLanes(spanActivities, weekMonday),
+    [spanActivities, weekMonday],
+  )
+
   const primaryOverlay = useMemo(
     () => overlays.find((overlay) => overlay.label === 'World Cup'),
     [overlays],
@@ -256,10 +261,7 @@ export function WeekCalendar() {
           </div>
         ) : null}
 
-        {loadState === 'ready' &&
-        activities.length === 0 &&
-        observances.length === 0 &&
-        overlays.length === 0 ? (
+        {loadState === 'ready' && activities.length === 0 ? (
           <p className="wc-status" aria-live="polite">
             No scheduled activities for this week.
           </p>
@@ -294,16 +296,14 @@ export function WeekCalendar() {
               </div>
 
               <div className="wc-grid__body">
-                <div className="wc-week-row">
-                  {spanActivities.map((activity) => {
-                    const span = spanColumnsInWeek(
-                      activity.start_date,
-                      activity.end_date,
-                      weekMonday,
-                    )
-                    if (!span) {
-                      return null
-                    }
+                <div
+                  className="wc-week-row"
+                  style={{
+                    gridTemplateRows: `repeat(${weekSpanLayout.laneCount}, auto) 1fr`,
+                  }}
+                >
+                  {weekSpanLayout.spans.map((placed) => {
+                    const activity = placed.activity
                     const start = parseIsoDateOnly(activity.start_date)
                     const end = activityEndDate(activity.start_date, activity.end_date)
                     return (
@@ -311,7 +311,9 @@ export function WeekCalendar() {
                         key={`span-${activity.id}`}
                         className="wc-span-card"
                         style={{
-                          gridColumn: `${span.startCol + 1} / ${span.endCol + 2}`,
+                          gridColumn: `${placed.startCol + 1} / ${placed.endCol + 2}`,
+                          gridRow: placed.lane + 1,
+                          marginTop: placed.lane === 0 ? 36 : 4,
                         }}
                       >
                         <div className="wc-span-card__inner">
@@ -351,6 +353,7 @@ export function WeekCalendar() {
                         className={`wc-day${cellHistorical ? ' wc-day--historical' : ''}${
                           cellIsToday ? ' wc-day--today' : ''
                         }${index === 0 ? ' wc-day--mon' : ''}`}
+                        style={{ gridRow: weekSpanLayout.laneCount + 1 }}
                         aria-label={day.toLocaleDateString('en-US', {
                           weekday: 'long',
                           month: 'long',

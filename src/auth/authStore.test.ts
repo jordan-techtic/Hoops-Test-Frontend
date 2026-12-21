@@ -12,6 +12,7 @@ describe('authStore', () => {
       user: null,
       canManageUsers: false,
       permissionsResolved: false,
+      permissionsProbeError: false,
     })
   })
 
@@ -64,5 +65,21 @@ describe('authStore', () => {
     expect(useAuthStore.getState().user?.username).toBe('demo')
     expect(useAuthStore.getState().permissionsResolved).toBe(false)
     expect(useAuthStore.getState().canManageUsers).toBe(false)
+    expect(useAuthStore.getState().permissionsProbeError).toBe(true)
+  })
+
+  it('surfaces auth status failures during sign-in', async () => {
+    const fetchMock = vi.mocked(fetch)
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ access: 'access', refresh: 'refresh' }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(new Response('', { status: 401 }))
+
+    await expect(useAuthStore.getState().signIn('demo', 'secret')).rejects.toBeTruthy()
+    expect(useAuthStore.getState().status).toBe('unauthenticated')
   })
 })

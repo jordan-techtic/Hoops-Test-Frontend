@@ -214,7 +214,7 @@ const previewAnnualDetail: CalendarActivityDetailResponse = {
     template: 'September Sale Template',
     send_type: 'Sending',
     ab_testing: 'Disabled',
-    disabled: 'Disabled',
+    disabled: true,
     active_subscribers: null,
     estimated_recipients: 24500,
     estimated_revenue: { amount: '6338.18', currency: 'USD' },

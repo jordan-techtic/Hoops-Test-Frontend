@@ -6,7 +6,7 @@ import {
   fetchPasswordLastUpdated,
   patchMyProfile,
 } from './profile'
-import { writeTokens } from '../auth/tokenStorage'
+import { readAccessToken, writeTokens } from '../auth/tokenStorage'
 
 describe('profile API', () => {
   beforeEach(() => {
@@ -135,5 +135,37 @@ describe('profile API', () => {
         headers: expect.objectContaining({ Authorization: 'Bearer access-token' }),
       }),
     )
+  })
+
+  it('does not store password-change tokens after the session changes', async () => {
+    const fetchMock = vi.mocked(fetch)
+    let resolvePost!: (value: Response) => void
+    const postPending = new Promise<Response>((resolve) => {
+      resolvePost = resolve
+    })
+    fetchMock.mockImplementationOnce(() => postPending)
+
+    const changePromise = changeMyPassword({
+      current_password: 'old',
+      new_password: 'new-pass',
+      confirm_password: 'new-pass',
+    })
+
+    logoutLocal()
+    writeTokens('kept-access', 'kept-refresh')
+
+    resolvePost(
+      new Response(
+        JSON.stringify({
+          detail: 'Password changed.',
+          access: 'stale-access',
+          refresh: 'stale-refresh',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+
+    await changePromise
+    expect(readAccessToken()).toBe('kept-access')
   })
 })

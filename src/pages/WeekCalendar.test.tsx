@@ -195,6 +195,16 @@ describe('WeekCalendar', () => {
     expect(screen.getByText(/no scheduled activities/i)).toBeInTheDocument()
   })
 
+  it('shows empty activity message when observances or overlays are still present', async () => {
+    mockCalendarFetch({
+      activities: { count: 0, results: [] },
+      annotations: annotationsPayload,
+    })
+    renderPage()
+    expect(await screen.findByText(/no scheduled activities/i)).toBeInTheDocument()
+    expect(screen.getByLabelText('World Cup')).toBeInTheDocument()
+  })
+
   it('does not show zero count on retrieval failure', async () => {
     mockCalendarFetch({
       activitiesStatus: 500,
