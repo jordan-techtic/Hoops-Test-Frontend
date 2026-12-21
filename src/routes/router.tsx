@@ -1,0 +1,34 @@
+import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-dom'
+import { RequireAuth } from '../auth/RequireAuth'
+import { NotFoundPage } from '../pages/NotFoundPage'
+import { RequireManageUsers } from '../auth/RequireManageUsers'
+import { ManageUsers } from '../pages/ManageUsers'
+import { MyProfilePage } from '../pages/MyProfilePage'
+import { SignInPage } from '../pages/SignInPage'
+
+export const routeConfig: RouteObject[] = [
+  { path: '/', element: <Navigate to="/my-profile" replace /> },
+  { path: '/app', element: <Navigate to="/my-profile" replace /> },
+  { path: '/sign-in', element: <SignInPage /> },
+  {
+    path: '/my-profile',
+    element: (
+      <RequireAuth>
+        <MyProfilePage />
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/manage-users',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageUsers />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  { path: '*', element: <NotFoundPage /> },
+]
+
+export const router = createBrowserRouter(routeConfig)
