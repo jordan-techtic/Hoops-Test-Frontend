@@ -69,6 +69,23 @@ function initialDisplayYear(): number {
   return new Date().getFullYear()
 }
 
+function iconForActivity(activity: CalendarActivity): string {
+  if (activity.activity_type === 'promotion') {
+    return '/assets/week-calendar/icon-e-learning.svg'
+  }
+  if (activity.activity_type === 'content') {
+    return '/assets/week-calendar/icon-envelope.svg'
+  }
+  return '/assets/week-calendar/icon-document.svg'
+}
+
+function formatOverlayRangeLabel(startDate: string, endDate: string): string {
+  const start = parseIsoDateLocal(startDate)
+  const end = parseIsoDateLocal(endDate)
+  const monthDay = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+  return `${monthDay.format(start)} - ${monthDay.format(end)}`
+}
+
 function overlayBarHeightForYear(
   overlay: CalendarOverlay,
   yearStart: string,
@@ -582,17 +599,17 @@ function AnnualToolbar({
               <img src="/assets/week-calendar/icon-document.svg" alt="" width={14} height={14} />
               Content
             </button>
-            <button
-              type="button"
-              className="wc-filter-chip wc-filter-chip--focuses"
-              aria-pressed={false}
-            >
-              <img src="/assets/week-calendar/icon-target.svg" alt="" width={14} height={14} />
-              Focuses
-            </button>
-          </div>
-          <span className="wc-toolbar__divider" aria-hidden />
-          <button type="button" className="wc-filter-chip wc-filter-chip--filters" aria-disabled>
+          <button
+            type="button"
+            className="wc-filter-chip wc-filter-chip--focuses"
+            aria-pressed={false}
+          >
+            <img src="/assets/week-calendar/icon-target.svg" alt="" width={14} height={14} />
+            Focuses
+          </button>
+        </div>
+        <span className="wc-toolbar__divider" aria-hidden="true" />
+        <button type="button" className="wc-filter-chip wc-filter-chip--filters" aria-disabled>
             <img src="/assets/week-calendar/icon-filter.svg" alt="" width={14} height={14} />
             Filters
           </button>
@@ -633,14 +650,17 @@ function AnnualOverlayRail({
             backgroundColor: overlay.color,
             minHeight: overlayBarHeightForYear(overlay, yearStart, yearEnd),
           }}
-          title={overlay.label}
+          aria-label={`${overlay.label}, ${formatOverlayRangeLabel(overlay.start_date, overlay.end_date)}`}
         >
           <span className="wc-overlay-bar__dots" aria-hidden>
             <span className="wc-overlay-bar__dot" />
             <span className="wc-overlay-bar__dot" />
             <span className="wc-overlay-bar__dot" />
           </span>
-          <span>{overlay.label}</span>
+          <span className="ac-overlay-bar__range">
+            {formatOverlayRangeLabel(overlay.start_date, overlay.end_date)}
+          </span>
+          <span className="ac-overlay-bar__label">{overlay.label}</span>
         </div>
       ))}
     </div>
@@ -686,7 +706,9 @@ function MonthBlock({
           const observances = observancesByIso.get(cell.iso) ?? []
           return (
             <div key={cell.iso} className="ac-month__day" role="gridcell">
-              <span className="ac-month__day-number">{cell.day}</span>
+              <div className="ac-month__day-head">
+                <span className="ac-month__day-number">{cell.day}</span>
+              </div>
               {observances.map((name) => (
                 <span key={name} className="ac-month__observance" title={name}>
                   {name}
@@ -715,7 +737,11 @@ function ActivityChip({
   onSelect: (trigger: HTMLButtonElement) => void
 }) {
   const typeClass =
-    activity.activity_type === 'promotion' ? 'ac-activity-chip--promotion' : ''
+    activity.activity_type === 'promotion'
+      ? 'ac-activity-chip--promotion'
+      : activity.activity_type === 'content'
+        ? 'ac-activity-chip--content'
+        : 'ac-activity-chip--focus'
   const rangeLabel = formatActivityDateRange(activity.start_date, activity.end_date)
   return (
     <button
@@ -724,9 +750,18 @@ function ActivityChip({
       aria-label={`${activity.title}, ${rangeLabel}, ${activity.campaign_code}`}
       onClick={(event) => onSelect(event.currentTarget)}
     >
-      <span className="ac-activity-chip__title">{activity.title}</span>
+      <span className="ac-activity-chip__row">
+        <img src={iconForActivity(activity)} alt="" width={12} height={12} aria-hidden />
+        <span className="ac-activity-chip__title">{activity.title}</span>
+        <span className="wc-menu-dots" aria-hidden>
+          <span />
+          <span />
+          <span />
+        </span>
+      </span>
       <span className="ac-activity-chip__meta">
-        {rangeLabel} · {activity.campaign_code}
+        <span>{rangeLabel}</span>
+        <span>{activity.campaign_code}</span>
       </span>
     </button>
   )
