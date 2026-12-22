@@ -105,7 +105,7 @@ export function CreateActivityTypePanel({ onClose, onSaved }: CreateActivityType
     const focusRoot = confirmDiscard ? discardRef.current : dialog
     const preferred = confirmDiscard
       ? discardRef.current?.querySelector<HTMLElement>('button')
-      : dialog?.querySelector<HTMLElement>('#activity-title')
+      : dialog
     const focusable =
       preferred ??
       focusRoot?.querySelector<HTMLElement>(
@@ -206,6 +206,7 @@ export function CreateActivityTypePanel({ onClose, onSaved }: CreateActivityType
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
+        tabIndex={-1}
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="mat-dialog__header">
@@ -479,7 +480,10 @@ function ColorPicker({
           >
             <span
               className="mat-hue__handle"
-              style={{ left: `${(hsv.h / 360) * 100}%`, background: hueColor }}
+              style={{
+                left: `${(hsv.h / 360) * 100}%`,
+                background: isValidHexColor(value) ? normalizeHexColor(value) : hueColor,
+              }}
             />
           </div>
         </div>
@@ -500,22 +504,42 @@ function ColorPicker({
           <div className="mat-suggested">
             <p className="mat-suggested__label">Suggested colors</p>
             <div className="mat-swatches">
-              {SUGGESTED_COLORS.map((swatch) => {
-                const selected = normalizeHexColor(value) === swatch
-                return (
-                  <button
-                    key={swatch}
-                    type="button"
-                    className={`mat-swatch ${selected ? 'mat-swatch--active' : ''}`}
-                    style={{ color: swatch }}
-                    aria-label={`Select color ${swatch}`}
-                    aria-pressed={selected}
-                    onClick={() => onChange(swatch)}
-                  >
-                    <span className="mat-swatch__dot" style={{ background: swatch }} />
-                  </button>
-                )
-              })}
+              <div className="mat-swatches__row">
+                {SUGGESTED_COLORS.slice(0, 7).map((swatch) => {
+                  const selected = normalizeHexColor(value) === swatch
+                  return (
+                    <button
+                      key={swatch}
+                      type="button"
+                      className={`mat-swatch ${selected ? 'mat-swatch--active' : ''}`}
+                      style={{ color: swatch }}
+                      aria-label={`Select color ${swatch}`}
+                      aria-pressed={selected}
+                      onClick={() => onChange(swatch)}
+                    >
+                      <span className="mat-swatch__dot" style={{ background: swatch }} />
+                    </button>
+                  )
+                })}
+              </div>
+              <div className="mat-swatches__row">
+                {SUGGESTED_COLORS.slice(7).map((swatch) => {
+                  const selected = normalizeHexColor(value) === swatch
+                  return (
+                    <button
+                      key={swatch}
+                      type="button"
+                      className={`mat-swatch ${selected ? 'mat-swatch--active' : ''}`}
+                      style={{ color: swatch }}
+                      aria-label={`Select color ${swatch}`}
+                      aria-pressed={selected}
+                      onClick={() => onChange(swatch)}
+                    >
+                      <span className="mat-swatch__dot" style={{ background: swatch }} />
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </div>
         </div>

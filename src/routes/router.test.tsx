@@ -126,7 +126,7 @@ describe('application routes', () => {
         { path: '/management/holidays', heading: /holiday management/i, auth: 'authenticated' },
         {
           path: '/management/activity-types',
-          heading: /manage activity type/i,
+          heading: /^manage activity$/i,
           auth: 'authenticated',
         },
         {
@@ -169,7 +169,7 @@ describe('application routes', () => {
     },
     {
       path: '/management/activity-types',
-      heading: /manage activity type/i,
+      heading: /^manage activity$/i,
       auth: 'authenticated' as const,
     },
     {

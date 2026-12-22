@@ -19,7 +19,7 @@ const CATEGORY_FIGMA_FIRST_PAGE_ROWS = 3
 const featuredCategories: CategoryRow[] = [
   {
     id: 1,
-    name: 'Promotions',
+    name: 'Promotion',
     description: 'Email, SMS, and other promotional sends',
     status: true,
     created_date: '2026-08-12T00:00:00Z',
@@ -116,7 +116,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'e-learning',
     color: '#A21D35',
     category_id: 1,
-    category: 'Promotions',
+    category: 'Promotion',
     status: true,
     created_date: '2026-09-10T00:00:00Z',
   },
@@ -127,7 +127,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'envelope',
     color: '#0083BA',
     category_id: 1,
-    category: 'Promotions',
+    category: 'Promotion',
     status: true,
     created_date: '2026-09-12T00:00:00Z',
   },
@@ -180,7 +180,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
 const ICON_CYCLE = ['e-learning', 'envelope', 'document', 'comment', 'megaphone', 'gamepad']
 const COLOR_CYCLE = ['#A21D35', '#0083BA', '#2A9D8F', '#F4A261', '#E76F51', '#6F2DBD']
 const CATEGORY_CYCLE = [
-  { id: 1, name: 'Promotions' },
+  { id: 1, name: 'Promotion' },
   { id: 2, name: 'Content' },
   { id: 3, name: 'Focuses' },
 ]

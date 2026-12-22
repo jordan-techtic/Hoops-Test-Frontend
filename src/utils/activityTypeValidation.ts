@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isValidHexColor } from './color'
 
 export const ACTIVITY_TYPE_ICONS = [
+  { id: 'pencil', label: 'Pencil', src: '/assets/manage-activity-types/icon-pencil.svg' },
   { id: 'e-learning', label: 'E-learning', src: '/assets/manage-activity-types/icon-e-learning.svg' },
   { id: 'envelope', label: 'Envelope', src: '/assets/manage-activity-types/icon-envelope.svg' },
   { id: 'document', label: 'Document', src: '/assets/manage-activity-types/icon-document.svg' },

@@ -31,7 +31,6 @@ import { humanizeApiErrorMessage } from '../utils/apiErrorMessages'
 import {
   ACTIVITY_TYPE_ICONS,
   activityTypeFormSchema,
-  activityTypeIconSrc,
   formatActivityCreatedDate,
   type ActivityTypeFormValues,
 } from '../utils/activityTypeValidation'
@@ -282,7 +281,7 @@ export function ManageActivityTypes() {
 
       <div className="manage-users-page__title-row">
         <div>
-          <h1 className="manage-users-page__title">Manage Activity Type</h1>
+          <h1 className="manage-users-page__title">Manage Activity</h1>
           <p className="manage-users-page__subtitle">
             Review system access, modifications, and exports.
           </p>
@@ -385,16 +384,7 @@ export function ManageActivityTypes() {
                     listState.data.results.map((activity) => (
                       <tr key={activity.id}>
                         <td>
-                          <div className="mat-name-cell">
-                            <img
-                              src={activityTypeIconSrc(activity.icon)}
-                              alt=""
-                              width={16}
-                              height={16}
-                              aria-hidden
-                            />
-                            <p className="mat-name">{activity.name}</p>
-                          </div>
+                          <p className="mat-name">{activity.name}</p>
                         </td>
                         <td>{activity.description}</td>
                         <td>{activity.category}</td>
