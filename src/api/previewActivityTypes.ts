@@ -13,6 +13,8 @@ import type {
 } from './types'
 
 const PAGE_SIZE = 6
+/** Figma 5449:19126 draws these three sample rows on the first page. */
+const CATEGORY_FIGMA_FIRST_PAGE_ROWS = 3
 
 const featuredCategories: CategoryRow[] = [
   {
@@ -258,9 +260,18 @@ export function getPreviewCategoriesList(searchParams: URLSearchParams): Categor
   if (page > totalPages && total > 0) {
     throw new Error('Page out of range.')
   }
-  const start = (page - 1) * PAGE_SIZE
+
+  const isDefaultList = !needle && activeOnly === null
+  let results: CategoryRow[]
+  if (isDefaultList && page === 1) {
+    results = filtered.slice(0, CATEGORY_FIGMA_FIRST_PAGE_ROWS)
+  } else {
+    const start = (page - 1) * PAGE_SIZE
+    results = filtered.slice(start, start + PAGE_SIZE)
+  }
+
   return {
-    results: filtered.slice(start, start + PAGE_SIZE).map((row) => ({ ...row })),
+    results: results.map((row) => ({ ...row })),
     page,
     page_size: PAGE_SIZE,
     total,

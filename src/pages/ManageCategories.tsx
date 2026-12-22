@@ -341,9 +341,7 @@ export function ManageCategories() {
                   ) : (
                     listState.data.results.map((category) => (
                       <tr key={category.id}>
-                        <td>
-                          <p className="mcat-name">{category.name}</p>
-                        </td>
+                        <td className="mcat-name">{category.name}</td>
                         <td>{category.description}</td>
                         <td>
                           <CategoryStatusSwitch
