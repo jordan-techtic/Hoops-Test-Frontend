@@ -438,7 +438,7 @@ export function ManageHolidays() {
                 <div className="mu-pagination__pages">
                   <button
                     type="button"
-                    className="mu-page-btn"
+                    className="mu-page-btn mu-page-btn--nav"
                     disabled={currentList.page <= 1}
                     onClick={() => setPage((value) => Math.max(1, value - 1))}
                   >
@@ -462,7 +462,7 @@ export function ManageHolidays() {
                   })}
                   <button
                     type="button"
-                    className="mu-page-btn"
+                    className="mu-page-btn mu-page-btn--nav"
                     disabled={currentList.page >= totalPages}
                     onClick={() => setPage((value) => Math.min(totalPages, value + 1))}
                   >

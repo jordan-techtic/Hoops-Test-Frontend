@@ -1,3 +1,14 @@
+.manage-holidays-page {
+  --mc-calendar-btn: #f2f1dd;
+}
+
+.manage-holidays-page .mc-header__calendar-btn {
+  background: #f2f1dd;
+  height: 40px;
+  padding: 8px 16px;
+  border-radius: 6px;
+}
+
 .manage-holidays-page .manage-users-page__banner--warning {
   background: #fff7ed;
   color: #9a3412;
@@ -23,28 +34,88 @@
   outline-offset: 2px;
 }
 
+.manage-holidays-page .mu-panel {
+  overflow-x: auto;
+}
+
+.mh-table {
+  display: block;
+  width: 100%;
+  min-width: 960px;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.mh-table thead,
+.mh-table tbody {
+  display: block;
+  width: 100%;
+}
+
+.mh-table tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px 150px 100px 100px;
+  column-gap: 20px;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 24px;
+  border-bottom: 1px solid var(--mc-border);
+}
+
+.mh-table thead tr {
+  padding: 14px 24px;
+  background: #faf3e8;
+}
+
+.mh-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.mh-table th,
+.mh-table td {
+  padding: 0;
+  width: auto;
+  min-width: 0;
+  border: none;
+  vertical-align: middle;
+}
+
+.mh-table th {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  text-align: left;
+  color: #231f20;
+}
+
 .mh-table th:nth-child(2),
-.mh-table th:nth-child(3) {
-  width: 150px;
-}
-
-.mh-table th:nth-child(4) {
-  width: 100px;
-}
-
+.mh-table th:nth-child(3),
+.mh-table th:nth-child(4),
 .mh-table th:nth-child(5) {
-  width: 100px;
+  width: auto;
+}
+
+.mh-table th:nth-child(5),
+.mh-table td:nth-child(5) {
   text-align: right;
+}
+
+.mh-table td {
+  font-size: 14px;
 }
 
 .mh-table td:nth-child(2),
 .mh-table td:nth-child(3) {
-  color: var(--mc-text-muted);
+  color: #686868;
   font-weight: 400;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.mh-table td:nth-child(5) {
-  text-align: right;
+.mh-table .manage-users-page__empty {
+  grid-column: 1 / -1;
 }
 
 .mh-holiday-cell {
@@ -99,6 +170,14 @@
 .mh-action-btn:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+.manage-holidays-page .mu-page-btn--nav {
+  padding: 6px 10px;
+}
+
+.manage-holidays-page .mu-page-btn--active {
+  border-color: #a21d35;
 }
 
 .mh-dialog {
