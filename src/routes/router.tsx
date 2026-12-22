@@ -70,6 +70,16 @@ export const routeConfig: RouteObject[] = [
     ),
   },
   {
+    path: '/management/activity-types/new',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageActivityTypes />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
     path: '/management/categories',
     element: (
       <RequireAuth>

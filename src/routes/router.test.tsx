@@ -82,6 +82,19 @@ describe('manage-users route guard', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('Protected list')).not.toBeInTheDocument()
   })
+
+  it('blocks the create activity type route without manage permission', async () => {
+    authState.status = 'authenticated'
+    authState.canManageUsers = false
+    authState.permissionsResolved = true
+
+    renderRoute('/management/activity-types/new')
+
+    expect(
+      await screen.findByRole('heading', { name: /access restricted/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /create activity type/i })).not.toBeInTheDocument()
+  })
 })
 
 describe('application routes', () => {
@@ -114,6 +127,11 @@ describe('application routes', () => {
         {
           path: '/management/activity-types',
           heading: /manage activity type/i,
+          auth: 'authenticated',
+        },
+        {
+          path: '/management/activity-types/new',
+          heading: /create activity type/i,
           auth: 'authenticated',
         },
         {
@@ -152,6 +170,11 @@ describe('application routes', () => {
     {
       path: '/management/activity-types',
       heading: /manage activity type/i,
+      auth: 'authenticated' as const,
+    },
+    {
+      path: '/management/activity-types/new',
+      heading: /create activity type/i,
       auth: 'authenticated' as const,
     },
     {

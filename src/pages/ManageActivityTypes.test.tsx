@@ -175,9 +175,9 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ['/management/activity-types']) {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <ManageActivityTypes />
     </MemoryRouter>,
   )
@@ -546,6 +546,119 @@ describe('ManageActivityTypes', () => {
 
     expect(await within(dialog).findByText('This field may not be blank.')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('opens the create panel from the /new route', async () => {
+    mockFetchSequence([() => jsonResponse(profilePayload), () => jsonResponse(listPage1)])
+    vi.mocked(fetch).mockImplementation(async (input) => {
+      const url = String(input)
+      if (isCategoriesList(url)) {
+        return jsonResponse(categoriesList)
+      }
+      return jsonResponse(listPage1)
+    })
+
+    renderPage(['/management/activity-types/new'])
+
+    expect(await screen.findByRole('heading', { name: 'Create Activity Type' })).toBeInTheDocument()
+    expect(screen.getByText('Blog post')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Add Activity' })).toBeInTheDocument()
+  })
+
+  it('asks to discard unsaved create changes and restores Add Activity focus', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+
+    mockFetchSequence([() => jsonResponse(profilePayload), () => jsonResponse(listPage1)])
+
+    renderPage()
+    await screen.findByText('Blog post')
+
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input)
+      if (isCategoriesList(url)) {
+        return jsonResponse(categoriesList)
+      }
+      return jsonResponse(listPage1)
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Add Activity' }))
+    const dialog = await screen.findByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Title'), 'Draft title')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    const confirm = await screen.findByRole('alertdialog')
+    expect(confirm).toHaveTextContent('Discard unsaved changes?')
+    await user.click(within(confirm).getByRole('button', { name: 'Keep editing' }))
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(within(screen.getByRole('dialog')).getByLabelText('Title')).toHaveValue('Draft title')
+
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Close' }))
+    await user.click(screen.getByRole('button', { name: 'Discard' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(fetchMock.mock.calls.some((call) => call[1]?.method === 'POST')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Add Activity' })).toHaveFocus()
+  })
+
+  it('traps keyboard focus inside the create panel', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+
+    mockFetchSequence([() => jsonResponse(profilePayload), () => jsonResponse(listPage1)])
+
+    renderPage()
+    await screen.findByText('Blog post')
+
+    fetchMock.mockImplementation(async (input) => {
+      const url = String(input)
+      if (isCategoriesList(url)) {
+        return jsonResponse(categoriesList)
+      }
+      return jsonResponse(listPage1)
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Add Activity' }))
+    const dialog = await screen.findByRole('dialog')
+    const closeButton = within(dialog).getByRole('button', { name: 'Close' })
+    closeButton.focus()
+    await user.tab({ shift: true })
+    expect(dialog.contains(document.activeElement)).toBe(true)
+  })
+
+  it('keeps entered values when create is forbidden', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) })
+    const fetchMock = vi.mocked(fetch)
+
+    mockFetchSequence([() => jsonResponse(profilePayload), () => jsonResponse(listPage1)])
+
+    renderPage()
+    await screen.findByText('Blog post')
+
+    fetchMock.mockImplementation(async (input, init) => {
+      const url = String(input)
+      if (init?.method === 'POST') {
+        return jsonResponse(
+          { detail: 'You do not have permission to manage activity types.', code: 'permission_denied' },
+          403,
+        )
+      }
+      if (isCategoriesList(url)) {
+        return jsonResponse(categoriesList)
+      }
+      return jsonResponse(listPage1)
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Add Activity' }))
+    const dialog = await screen.findByRole('dialog')
+    await waitFor(() => expect(within(dialog).getByLabelText('Category')).not.toBeDisabled())
+    await user.type(within(dialog).getByLabelText('Title'), 'Secret campaign')
+    await user.click(within(dialog).getByRole('button', { name: 'Create Activity Type' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      'You do not have permission to manage activity types.',
+    )
+    expect(within(dialog).getByLabelText('Title')).toHaveValue('Secret campaign')
   })
 
   it('edits an activity type and reflects the saved name', async () => {

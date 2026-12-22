@@ -44,7 +44,7 @@ export async function fetchAllActiveCategories(signal?: AbortSignal): Promise<Ca
     const data = await fetchCategoriesList({ active_only: true, page }, signal)
     total = data.total
     collected.push(...data.results)
-    if (data.results.length === 0) {
+    if (data.results.length === 0 || data.results.length < data.page_size) {
       break
     }
     page += 1
