@@ -137,6 +137,14 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
                     >
                       Manage Activity Type
                     </Link>
+                    <Link
+                      className="mc-header__menu-item"
+                      role="menuitem"
+                      to="/management/categories"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Manage Category
+                    </Link>
                   </>
                 ) : null}
                 <button

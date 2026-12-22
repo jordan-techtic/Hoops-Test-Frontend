@@ -27,7 +27,13 @@ import {
   patchActivityType,
   patchActivityTypeStatus,
 } from '../api/activityTypes'
-import { fetchCategoriesList } from '../api/categories'
+import {
+  createCategory,
+  deleteCategory,
+  fetchCategoriesList,
+  patchCategory,
+  patchCategoryStatus,
+} from '../api/categories'
 import {
   changeMyPassword,
   fetchMyProfile,
@@ -228,6 +234,39 @@ describe('frontend API contract wiring', () => {
   it('GET /management/categories/ with active_only', async () => {
     await fetchCategoriesList({ active_only: true, page: 2 })
     expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/?active_only=true&page=2`)
+  })
+
+  it('POST /management/categories/', async () => {
+    await createCategory({ name: 'Wholesale', description: 'Trade communications' })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({ name: 'Wholesale', description: 'Trade communications' }),
+    })
+  })
+
+  it('PATCH /management/categories/{id}/', async () => {
+    await patchCategory(1, { name: 'Promotions updated', status: false })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/1/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Promotions updated', status: false }),
+    })
+  })
+
+  it('PATCH /management/categories/{id}/status/', async () => {
+    await patchCategoryStatus(2, { status: false })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/2/status/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ status: false }),
+    })
+  })
+
+  it('DELETE /management/categories/{id}/', async () => {
+    await deleteCategory(5)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/5/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
   it('POST /management/activity-types/', async () => {

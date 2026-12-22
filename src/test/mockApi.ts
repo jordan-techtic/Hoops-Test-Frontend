@@ -4,6 +4,8 @@ import type {
   ActivityTypeStatusPatchResponse,
   AuthStatusResponse,
   CategoriesListResponse,
+  CategoryRow,
+  CategoryStatusPatchResponse,
   HealthResponse,
   HolidayImportResponse,
   HolidayRow,
@@ -178,26 +180,26 @@ export const mockCategoriesList: CategoriesListResponse = {
     {
       id: 1,
       name: 'Promotions',
-      description: 'Promotional campaigns',
+      description: 'Email, SMS, and other promotional sends',
       status: true,
-      created_date: '2026-09-01T00:00:00Z',
+      created_date: '2026-08-12T00:00:00Z',
     },
     {
       id: 2,
       name: 'Content',
-      description: 'Content campaigns',
+      description: 'Blog posts, social posts, and other content',
       status: true,
-      created_date: '2026-09-01T00:00:00Z',
+      created_date: '2026-08-15T00:00:00Z',
     },
     {
       id: 3,
       name: 'Focuses',
-      description: 'Seasonal and campaign focuses',
+      description: 'Product and seasonal campaign focuses',
       status: true,
-      created_date: '2026-09-01T00:00:00Z',
+      created_date: '2026-08-20T00:00:00Z',
     },
   ],
-  total: 3,
+  total: 12,
   page: 1,
   page_size: 6,
 }
@@ -388,6 +390,37 @@ export function createContractFetchMock(): typeof fetch {
 
     if (method === 'GET' && isCategoriesListPath(path)) {
       return jsonResponse(mockCategoriesList)
+    }
+
+    if (method === 'POST' && path === '/api/management/categories/') {
+      const created: CategoryRow = {
+        id: 99,
+        name: 'Wholesale',
+        description: 'Trade communications',
+        status: true,
+        created_date: '2026-08-29T00:00:00Z',
+      }
+      return jsonResponse(created, 201)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/status\/$/.test(path)) {
+      const categoryId = Number(path.split('/')[4])
+      const statusBody: CategoryStatusPatchResponse = { id: categoryId, status: false }
+      return jsonResponse(statusBody)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/$/.test(path)) {
+      const categoryId = Number(path.split('/')[4])
+      const updated: CategoryRow = {
+        ...mockCategoriesList.results[0],
+        id: categoryId,
+        name: 'Promotions updated',
+      }
+      return jsonResponse(updated)
+    }
+
+    if (method === 'DELETE' && /^\/api\/management\/categories\/\d+\/$/.test(path)) {
+      return new Response(null, { status: 204 })
     }
 
     if (method === 'GET' && isActivityTypesListPath(path)) {

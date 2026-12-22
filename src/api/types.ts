@@ -270,6 +270,26 @@ export type CategoriesListQuery = {
   active_only?: boolean
 }
 
+export type CategoryCreateBody = {
+  name: string
+  description?: string
+}
+
+export type CategoryPatchBody = {
+  name?: string
+  description?: string
+  status?: boolean
+}
+
+export type CategoryStatusPatchBody = {
+  status: boolean
+}
+
+export type CategoryStatusPatchResponse = {
+  id: number
+  status: boolean
+}
+
 export type ActivityTypeRow = {
   id: number
   name: string

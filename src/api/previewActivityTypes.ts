@@ -7,33 +7,38 @@ import type {
   ActivityTypeRow,
   ActivityTypesListResponse,
   CategoriesListResponse,
+  CategoryCreateBody,
+  CategoryPatchBody,
   CategoryRow,
 } from './types'
 
 const PAGE_SIZE = 6
 
-const categoriesSeed: CategoryRow[] = [
+const featuredCategories: CategoryRow[] = [
   {
     id: 1,
     name: 'Promotions',
-    description: 'Promotional campaigns',
+    description: 'Email, SMS, and other promotional sends',
     status: true,
-    created_date: '2026-09-01T00:00:00Z',
+    created_date: '2026-08-12T00:00:00Z',
   },
   {
     id: 2,
     name: 'Content',
-    description: 'Content campaigns',
+    description: 'Blog posts, social posts, and other content',
     status: true,
-    created_date: '2026-09-01T00:00:00Z',
+    created_date: '2026-08-15T00:00:00Z',
   },
   {
     id: 3,
     name: 'Focuses',
-    description: 'Seasonal and campaign focuses',
+    description: 'Product and seasonal campaign focuses',
     status: true,
-    created_date: '2026-09-01T00:00:00Z',
+    created_date: '2026-08-20T00:00:00Z',
   },
+]
+
+const extraCategories: CategoryRow[] = [
   {
     id: 4,
     name: 'Archived',
@@ -41,7 +46,65 @@ const categoriesSeed: CategoryRow[] = [
     status: false,
     created_date: '2026-08-01T00:00:00Z',
   },
+  {
+    id: 5,
+    name: 'Retail',
+    description: 'In-store and pop-up promotions',
+    status: true,
+    created_date: '2026-08-21T00:00:00Z',
+  },
+  {
+    id: 6,
+    name: 'Partnerships',
+    description: 'Co-branded and partner campaigns',
+    status: true,
+    created_date: '2026-08-22T00:00:00Z',
+  },
+  {
+    id: 7,
+    name: 'Events',
+    description: 'Tastings, fairs, and live events',
+    status: true,
+    created_date: '2026-08-23T00:00:00Z',
+  },
+  {
+    id: 8,
+    name: 'Loyalty',
+    description: 'Rewards and subscriber programs',
+    status: true,
+    created_date: '2026-08-24T00:00:00Z',
+  },
+  {
+    id: 9,
+    name: 'Education',
+    description: 'Product stories and how-to content',
+    status: true,
+    created_date: '2026-08-25T00:00:00Z',
+  },
+  {
+    id: 10,
+    name: 'Seasonal',
+    description: 'Holiday and harvest collections',
+    status: true,
+    created_date: '2026-08-26T00:00:00Z',
+  },
+  {
+    id: 11,
+    name: 'Wholesale',
+    description: 'Trade and distributor communications',
+    status: true,
+    created_date: '2026-08-27T00:00:00Z',
+  },
+  {
+    id: 12,
+    name: 'Community',
+    description: 'Local and community outreach',
+    status: true,
+    created_date: '2026-08-28T00:00:00Z',
+  },
 ]
+
+const categoriesSeed: CategoryRow[] = [...featuredCategories, ...extraCategories]
 
 const featuredActivityTypes: ActivityTypeRow[] = [
   {
@@ -144,11 +207,13 @@ const activityTypesSeed: ActivityTypeRow[] = [...featuredActivityTypes, ...extra
 let mutableCategories: CategoryRow[] = categoriesSeed.map((row) => ({ ...row }))
 let mutableActivityTypes: ActivityTypeRow[] = activityTypesSeed.map((row) => ({ ...row }))
 let nextActivityTypeId = 35
+let nextCategoryId = 13
 
 export function resetPreviewActivityTypes(): void {
   mutableCategories = categoriesSeed.map((row) => ({ ...row }))
   mutableActivityTypes = activityTypesSeed.map((row) => ({ ...row }))
   nextActivityTypeId = 35
+  nextCategoryId = 13
 }
 
 function throwFieldErrors(errors: Record<string, string[]>): never {
@@ -367,4 +432,85 @@ export function previewDeleteActivityType(activityTypeId: number): void {
     )
   }
   mutableActivityTypes.splice(index, 1)
+}
+
+export function previewCreateCategory(body: CategoryCreateBody): CategoryRow {
+  const errors: Record<string, string[]> = {}
+  const name = body.name?.trim() ?? ''
+  const description = body.description?.trim() ?? ''
+  if (!name) {
+    errors.name = ['This field may not be blank.']
+  } else if (name.length > 255) {
+    errors.name = ['Ensure this field has no more than 255 characters.']
+  }
+  if (description.length > 2000) {
+    errors.description = ['Ensure this field has no more than 2000 characters.']
+  }
+  if (Object.keys(errors).length > 0) {
+    throwFieldErrors(errors)
+  }
+  const created: CategoryRow = {
+    id: nextCategoryId,
+    name,
+    description,
+    status: true,
+    created_date: new Date().toISOString(),
+  }
+  nextCategoryId += 1
+  mutableCategories = [created, ...mutableCategories]
+  return { ...created }
+}
+
+export function previewPatchCategory(categoryId: number, body: CategoryPatchBody): CategoryRow {
+  const category = mutableCategories.find((row) => row.id === categoryId)
+  if (!category) {
+    throw new ApiError(404, 'Category not found.', 'not_found')
+  }
+  const errors: Record<string, string[]> = {}
+  const nextName = body.name !== undefined ? body.name.trim() : category.name
+  const nextDescription =
+    body.description !== undefined ? body.description.trim() : category.description
+  const nextStatus = body.status !== undefined ? body.status : category.status
+  if (body.name !== undefined && !nextName) {
+    errors.name = ['This field may not be blank.']
+  } else if (nextName.length > 255) {
+    errors.name = ['Ensure this field has no more than 255 characters.']
+  }
+  if (nextDescription.length > 2000) {
+    errors.description = ['Ensure this field has no more than 2000 characters.']
+  }
+  if (body.status !== undefined && typeof body.status !== 'boolean') {
+    errors.status = ['Invalid status.']
+  }
+  if (Object.keys(errors).length > 0) {
+    throwFieldErrors(errors)
+  }
+  category.name = nextName
+  category.description = nextDescription
+  category.status = nextStatus
+  return { ...category }
+}
+
+export function previewPatchCategoryStatus(
+  categoryId: number,
+  status: boolean,
+): { id: number; status: boolean } {
+  const category = mutableCategories.find((row) => row.id === categoryId)
+  if (!category) {
+    throw new ApiError(404, 'Category not found.', 'not_found')
+  }
+  category.status = status
+  return { id: category.id, status: category.status }
+}
+
+export function previewDeleteCategory(categoryId: number): void {
+  const index = mutableCategories.findIndex((row) => row.id === categoryId)
+  if (index === -1) {
+    throw new ApiError(404, 'Category not found.', 'not_found')
+  }
+  const inUse = mutableActivityTypes.some((row) => row.category_id === categoryId)
+  if (inUse) {
+    throw new ApiError(409, 'This category is in use and cannot be deleted.', 'conflict')
+  }
+  mutableCategories.splice(index, 1)
 }

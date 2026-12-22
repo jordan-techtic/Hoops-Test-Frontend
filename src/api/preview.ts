@@ -28,13 +28,19 @@ import {
   getPreviewActivityTypesList,
   getPreviewCategoriesList,
   previewCreateActivityType,
+  previewCreateCategory,
   previewDeleteActivityType,
+  previewDeleteCategory,
   previewPatchActivityType,
   previewPatchActivityTypeStatus,
+  previewPatchCategory,
+  previewPatchCategoryStatus,
 } from './previewActivityTypes'
 import type {
   ActivityTypeCreateBody,
   ActivityTypePatchBody,
+  CategoryCreateBody,
+  CategoryPatchBody,
   HolidayCreateBody,
   HolidayPatchBody,
   ProfilePatchBody,
@@ -308,6 +314,24 @@ function handlePreviewActivityTypes(path: string, method: string, body: unknown)
     return handlePreviewCategoriesList(path)
   }
 
+  if (normalized === '/management/categories/' && method === 'POST') {
+    return handlePreviewCategoryCreate(body)
+  }
+
+  const categoryStatusMatch = pathOnly.match(/^\/management\/categories\/(\d+)\/status\/?$/)
+  if (categoryStatusMatch && method === 'PATCH') {
+    return handlePreviewCategoryStatus(categoryStatusMatch[1], body)
+  }
+
+  const categoryItemMatch = pathOnly.match(/^\/management\/categories\/(\d+)\/?$/)
+  if (categoryItemMatch && method === 'PATCH') {
+    return handlePreviewCategoryPatch(categoryItemMatch[1], body)
+  }
+  if (categoryItemMatch && method === 'DELETE') {
+    previewDeleteCategory(Number(categoryItemMatch[1]))
+    return null
+  }
+
   if (normalized === '/management/activity-types/' && method === 'GET') {
     return handlePreviewActivityTypesList(path)
   }
@@ -331,6 +355,35 @@ function handlePreviewActivityTypes(path: string, method: string, body: unknown)
   }
 
   return undefined
+}
+
+function handlePreviewCategoryCreate(body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const data = body as CategoryCreateBody
+  return previewCreateCategory({
+    name: typeof data.name === 'string' ? data.name : '',
+    description: typeof data.description === 'string' ? data.description : '',
+  })
+}
+
+function handlePreviewCategoryPatch(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  return previewPatchCategory(Number(idRaw), body as CategoryPatchBody)
+}
+
+function handlePreviewCategoryStatus(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const status = (body as { status?: unknown }).status
+  if (typeof status !== 'boolean') {
+    throw new ApiError(400, 'status: Invalid status.', 'invalid')
+  }
+  return previewPatchCategoryStatus(Number(idRaw), status)
 }
 
 function handlePreviewCategoriesList(path: string) {

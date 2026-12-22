@@ -1,5 +1,13 @@
 import { apiRequest } from './client'
-import type { CategoriesListQuery, CategoriesListResponse, CategoryRow } from './types'
+import type {
+  CategoriesListQuery,
+  CategoriesListResponse,
+  CategoryCreateBody,
+  CategoryPatchBody,
+  CategoryRow,
+  CategoryStatusPatchBody,
+  CategoryStatusPatchResponse,
+} from './types'
 
 export function buildCategoriesListPath(query: CategoriesListQuery = {}): string {
   const params = new URLSearchParams()
@@ -43,4 +51,46 @@ export async function fetchAllActiveCategories(signal?: AbortSignal): Promise<Ca
   }
 
   return collected
+}
+
+export async function createCategory(
+  body: CategoryCreateBody,
+  signal?: AbortSignal,
+): Promise<CategoryRow> {
+  return apiRequest<CategoryRow>('/management/categories/', {
+    method: 'POST',
+    body,
+    signal,
+  })
+}
+
+export async function patchCategory(
+  categoryId: number,
+  body: CategoryPatchBody,
+  signal?: AbortSignal,
+): Promise<CategoryRow> {
+  return apiRequest<CategoryRow>(`/management/categories/${categoryId}/`, {
+    method: 'PATCH',
+    body,
+    signal,
+  })
+}
+
+export async function patchCategoryStatus(
+  categoryId: number,
+  body: CategoryStatusPatchBody,
+  signal?: AbortSignal,
+): Promise<CategoryStatusPatchResponse> {
+  return apiRequest<CategoryStatusPatchResponse>(`/management/categories/${categoryId}/status/`, {
+    method: 'PATCH',
+    body,
+    signal,
+  })
+}
+
+export async function deleteCategory(categoryId: number, signal?: AbortSignal): Promise<void> {
+  await apiRequest<void>(`/management/categories/${categoryId}/`, {
+    method: 'DELETE',
+    signal,
+  })
 }
