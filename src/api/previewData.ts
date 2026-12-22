@@ -63,6 +63,7 @@ export function applyPreviewProfilePatch(patch: Partial<ProfileResponse>): Profi
   mutablePreviewProfile = {
     ...mutablePreviewProfile,
     ...patch,
+    role: mutablePreviewProfile.role,
     organization_access: patch.organization_access ?? mutablePreviewProfile.organization_access,
     updated_at: new Date().toISOString(),
   }

@@ -106,6 +106,10 @@ describe('frontend API contract wiring', () => {
       method: 'PATCH',
       body: JSON.stringify({ first_name: 'Sam' }),
     })
+    expect(JSON.parse(String(lastFetchCall()?.[1]?.body))).not.toHaveProperty('role')
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
   })
 
   it('GET /me/password/last-updated/', async () => {
@@ -121,6 +125,14 @@ describe('frontend API contract wiring', () => {
     })
     expect(lastFetchCall()?.[0]).toBe(`${API}/me/password/`)
     expect(lastFetchCall()?.[1]).toMatchObject({ method: 'POST' })
+  })
+
+  it('GET /manage-users/users/ defaults to page 1 without a query string', async () => {
+    await fetchManageUsersList()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/manage-users/users/`)
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
   })
 
   it('GET /manage-users/users/ with optional query params', async () => {
@@ -153,6 +165,9 @@ describe('frontend API contract wiring', () => {
     expect(lastFetchCall()?.[0]).toBe(
       `${API}/calendar/activities/?start=2026-01-01&end=2026-12-31`,
     )
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
   })
 
   it('GET /calendar/activities/?activity_type=content', async () => {
@@ -178,6 +193,14 @@ describe('frontend API contract wiring', () => {
     expect(lastFetchCall()?.[0]).toBe(
       `${API}/calendar/annotations/?start_date=2026-01-01&end_date=2026-12-31`,
     )
+  })
+
+  it('GET /management/holidays/ defaults to page 1 without a query string', async () => {
+    await fetchHolidaysList()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/`)
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
   })
 
   it('GET /management/holidays/ with optional query params', async () => {
@@ -226,9 +249,25 @@ describe('frontend API contract wiring', () => {
     expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
+  it('GET /management/activity-types/ defaults to page 1 without a query string', async () => {
+    await fetchActivityTypesList()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/`)
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
+  })
+
   it('GET /management/activity-types/ with optional query params', async () => {
     await fetchActivityTypesList({ search: 'Blog', page: 2 })
     expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/?search=Blog&page=2`)
+  })
+
+  it('GET /management/categories/ defaults to page 1 without a query string', async () => {
+    await fetchCategoriesList()
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/`)
+    expect(lastFetchCall()?.[1]?.headers).toMatchObject({
+      Authorization: 'Bearer contract-access-token',
+    })
   })
 
   it('GET /management/categories/ with active_only', async () => {

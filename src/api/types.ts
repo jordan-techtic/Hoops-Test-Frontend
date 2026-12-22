@@ -44,7 +44,6 @@ export type ProfilePatchBody = {
   last_name?: string
   email?: string
   phone?: string
-  role?: string
   bio?: string
 }
 

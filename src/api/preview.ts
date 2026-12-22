@@ -66,7 +66,7 @@ function handlePreviewProfilePatch(body: unknown) {
   }
 
   const patch = body as ProfilePatchBody
-  const allowed = new Set(['first_name', 'last_name', 'email', 'phone', 'role', 'bio'])
+  const allowed = new Set(['first_name', 'last_name', 'email', 'phone', 'bio'])
   for (const key of Object.keys(patch)) {
     if (!allowed.has(key)) {
       throw new ApiError(400, `Unknown field: ${key}`, 'invalid')
@@ -80,7 +80,7 @@ function handlePreviewProfilePatch(body: unknown) {
     }
   }
 
-  return applyPreviewProfilePatch(patch as Partial<ReturnType<typeof getPreviewProfile>>)
+  return applyPreviewProfilePatch(patch)
 }
 
 function handlePreviewPasswordChange(body: unknown) {
