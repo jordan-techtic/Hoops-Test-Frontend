@@ -8,6 +8,15 @@ const FIELD_DISPLAY_NAMES: Record<string, string> = {
   phone: 'Phone number',
   role: 'Role',
   bio: 'Bio',
+  name: 'Holiday name',
+  start_date: 'Start date',
+  end_date: 'End date',
+  status: 'Status',
+  file: 'File',
+  icon: 'Icon',
+  description: 'Description',
+  category_id: 'Category',
+  color: 'Color',
 }
 
 /**

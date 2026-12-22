@@ -182,6 +182,10 @@ export function resetRefreshQueue(): void {
   beginNewAuthSession()
 }
 
+function isFormDataBody(body: unknown): body is FormData {
+  return typeof FormData !== 'undefined' && body instanceof FormData
+}
+
 async function performFetch(path: string, options: RequestOptions, accessToken: string | null) {
   const method = options.method ?? 'GET'
   const headers: Record<string, string> = {
@@ -189,8 +193,13 @@ async function performFetch(path: string, options: RequestOptions, accessToken: 
     ...options.headers,
   }
 
-  if (options.body !== undefined) {
+  let body: BodyInit | undefined
+  if (isFormDataBody(options.body)) {
+    delete headers['Content-Type']
+    body = options.body
+  } else if (options.body !== undefined) {
     headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(options.body)
   }
 
   const authRequired = options.auth ?? true
@@ -202,7 +211,7 @@ async function performFetch(path: string, options: RequestOptions, accessToken: 
     method,
     credentials: 'include',
     headers,
-    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+    body,
     signal: options.signal,
   })
 }
@@ -257,7 +266,7 @@ export async function apiBinaryRequest(pathOrUrl: string, options: RequestOption
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   if (isDesignPreview()) {
-    const preview = resolvePreviewJson<T>(path, options)
+    const preview = await Promise.resolve(resolvePreviewJson<T>(path, options))
     if (preview !== undefined) {
       return preview
     }

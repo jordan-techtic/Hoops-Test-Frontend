@@ -21,4 +21,16 @@ describe('humanizeApiErrorMessage', () => {
       ),
     ).toBe('Too short. Confirm password: Passwords do not match.')
   })
+
+  it('labels holiday field errors', () => {
+    expect(humanizeApiErrorMessage('start_date: Enter a valid date.')).toBe(
+      'Start date: Enter a valid date.',
+    )
+  })
+
+  it('labels activity type field errors', () => {
+    expect(humanizeApiErrorMessage('category_id: Category not found.')).toBe(
+      'Category: Category not found.',
+    )
+  })
 })

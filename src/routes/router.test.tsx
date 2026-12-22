@@ -82,7 +82,86 @@ describe('manage-users route guard', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('Protected list')).not.toBeInTheDocument()
   })
+
+  it('blocks the create activity type route without manage permission', async () => {
+    authState.status = 'authenticated'
+    authState.canManageUsers = false
+    authState.permissionsResolved = true
+
+    renderRoute('/management/activity-types/new')
+
+    expect(
+      await screen.findByRole('heading', { name: /access restricted/i }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /create activity type/i })).not.toBeInTheDocument()
+  })
 })
+
+const applicationRoutes: Array<{
+  path: string
+  heading: RegExp
+  auth: 'authenticated' | 'unauthenticated'
+  ready?: RegExp
+}> = [
+  { path: '/', heading: /^my profile$/i, auth: 'authenticated', ready: /sam\.rivera@calendarflow\.io/i },
+  { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' },
+  { path: '/app', heading: /^my profile$/i, auth: 'authenticated', ready: /sam\.rivera@calendarflow\.io/i },
+  {
+    path: '/my-profile',
+    heading: /^my profile$/i,
+    auth: 'authenticated',
+    ready: /sam\.rivera@calendarflow\.io/i,
+  },
+  { path: '/manage-users', heading: /manage users/i, auth: 'authenticated', ready: /john\.doe@company\.com/i },
+  {
+    path: '/management/holidays',
+    heading: /holiday management/i,
+    auth: 'authenticated',
+    ready: /New Year's Day/,
+  },
+  {
+    path: '/management/activity-types',
+    heading: /^manage activity$/i,
+    auth: 'authenticated',
+    ready: /Blog post/,
+  },
+  {
+    path: '/management/activity-types/new',
+    heading: /create activity type/i,
+    auth: 'authenticated',
+    ready: /Blog post/,
+  },
+  {
+    path: '/management/categories',
+    heading: /manage category/i,
+    auth: 'authenticated',
+    ready: /Promotions/,
+  },
+  {
+    path: '/calendar/week',
+    heading: /week calendar/i,
+    auth: 'authenticated',
+    ready: /No scheduled activities for this week/,
+  },
+  {
+    path: '/calendar/year',
+    heading: /annual calendar/i,
+    auth: 'authenticated',
+    ready: /No scheduled activities for this year/,
+  },
+  { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' },
+]
+
+function expectContractFetchCalls() {
+  const calls = vi.mocked(fetch).mock.calls
+  expect(calls.length).toBeGreaterThan(0)
+  for (const [url, init] of calls) {
+    expect(String(url)).toMatch(/^http:\/\/127\.0\.0\.1:8000\/api\//)
+    expect(init?.headers).toEqual(
+      expect.objectContaining({ Authorization: 'Bearer router-test-access' }),
+    )
+  }
+}
 
 describe('application routes', () => {
   let consoleError: ReturnType<typeof vi.spyOn>
@@ -103,56 +182,40 @@ describe('application routes', () => {
   })
 
   it('renders every application route against contract-shaped API mocks', async () => {
-    const routes: Array<{ path: string; heading: RegExp; auth: 'authenticated' | 'unauthenticated' }> =
-      [
-        { path: '/', heading: /^my profile$/i, auth: 'authenticated' },
-        { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' },
-        { path: '/app', heading: /^my profile$/i, auth: 'authenticated' },
-        { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' },
-        { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' },
-        { path: '/calendar/week', heading: /week calendar/i, auth: 'authenticated' },
-        { path: '/calendar/year', heading: /annual calendar/i, auth: 'authenticated' },
-        { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' },
-      ]
-
-    for (const { path, heading, auth } of routes) {
+    for (const { path, heading, auth, ready } of applicationRoutes) {
       authState.status = auth
       authState.canManageUsers = auth === 'authenticated'
+      vi.mocked(fetch).mockClear()
       const { unmount } = renderRoute(path)
       expect(
         await screen.findByRole('heading', { name: heading, hidden: true }),
       ).toBeInTheDocument()
+      if (ready) {
+        expect(await screen.findByText(ready)).toBeInTheDocument()
+      }
       expect(consoleError).not.toHaveBeenCalled()
+      if (auth === 'authenticated') {
+        expectContractFetchCalls()
+      }
       unmount()
     }
   })
 
-  it.each([
-    { path: '/', heading: /^my profile$/i, auth: 'authenticated' as const },
-    { path: '/sign-in', heading: /sign in/i, auth: 'unauthenticated' as const },
-    { path: '/app', heading: /^my profile$/i, auth: 'authenticated' as const },
-    { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' as const },
-    { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' as const },
-    {
-      path: '/calendar/week',
-      heading: /week calendar/i,
-      auth: 'authenticated' as const,
-    },
-    {
-      path: '/calendar/year',
-      heading: /annual calendar/i,
-      auth: 'authenticated' as const,
-    },
-    { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' as const },
-  ])('renders $path without console errors', async ({ path, heading, auth }) => {
-    authState.status = auth
-    authState.canManageUsers = auth === 'authenticated'
+  it.each(applicationRoutes)(
+    'renders $path without console errors',
+    async ({ path, heading, auth, ready }) => {
+      authState.status = auth
+      authState.canManageUsers = auth === 'authenticated'
 
-    renderRoute(path)
+      renderRoute(path)
 
-    expect(
-      await screen.findByRole('heading', { name: heading, hidden: true }),
-    ).toBeInTheDocument()
-    expect(consoleError).not.toHaveBeenCalled()
-  })
+      expect(
+        await screen.findByRole('heading', { name: heading, hidden: true }),
+      ).toBeInTheDocument()
+      if (ready) {
+        expect(await screen.findByText(ready)).toBeInTheDocument()
+      }
+      expect(consoleError).not.toHaveBeenCalled()
+    },
+  )
 })

@@ -16,7 +16,35 @@ import {
   previewSubmitInvitation,
   previewTokens,
 } from './previewData'
-import type { ProfilePatchBody } from './types'
+import {
+  getPreviewHolidaysList,
+  previewCreateHoliday,
+  previewDeleteHoliday,
+  previewImportHolidays,
+  previewPatchHoliday,
+  previewPatchHolidayStatus,
+} from './previewHolidays'
+import {
+  getPreviewActivityTypesList,
+  getPreviewCategoriesList,
+  previewCreateActivityType,
+  previewCreateCategory,
+  previewDeleteActivityType,
+  previewDeleteCategory,
+  previewPatchActivityType,
+  previewPatchActivityTypeStatus,
+  previewPatchCategory,
+  previewPatchCategoryStatus,
+} from './previewActivityTypes'
+import type {
+  ActivityTypeCreateBody,
+  ActivityTypePatchBody,
+  CategoryCreateBody,
+  CategoryPatchBody,
+  HolidayCreateBody,
+  HolidayPatchBody,
+  ProfilePatchBody,
+} from './types'
 
 type PreviewRequest = {
   method?: 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE'
@@ -38,7 +66,7 @@ function handlePreviewProfilePatch(body: unknown) {
   }
 
   const patch = body as ProfilePatchBody
-  const allowed = new Set(['first_name', 'last_name', 'email', 'phone', 'role', 'bio'])
+  const allowed = new Set(['first_name', 'last_name', 'email', 'phone', 'bio'])
   for (const key of Object.keys(patch)) {
     if (!allowed.has(key)) {
       throw new ApiError(400, `Unknown field: ${key}`, 'invalid')
@@ -52,7 +80,7 @@ function handlePreviewProfilePatch(body: unknown) {
     }
   }
 
-  return applyPreviewProfilePatch(patch as Partial<ReturnType<typeof getPreviewProfile>>)
+  return applyPreviewProfilePatch(patch)
 }
 
 function handlePreviewPasswordChange(body: unknown) {
@@ -80,7 +108,7 @@ function handlePreviewPasswordChange(body: unknown) {
   return previewPasswordChangeSuccess()
 }
 
-export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T | undefined {
+export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T | Promise<T> | undefined {
   const method = options.method ?? 'GET'
   const normalized = normalizePath(path)
 
@@ -137,6 +165,49 @@ export function resolvePreviewJson<T>(path: string, options: PreviewRequest): T 
 
   if (normalized.startsWith('/calendar/annotations/') && method === 'GET') {
     return handlePreviewCalendarAnnotations(path) as T
+  }
+
+  const holidayPreview = handlePreviewHolidays(path, method, options.body)
+  if (holidayPreview !== undefined) {
+    return holidayPreview as T
+  }
+
+  const activityPreview = handlePreviewActivityTypes(path, method, options.body)
+  if (activityPreview !== undefined) {
+    return activityPreview as T
+  }
+
+  return undefined
+}
+
+function handlePreviewHolidays(path: string, method: string, body: unknown) {
+  const pathOnly = path.split('?')[0] ?? path
+  const normalizedHoliday = normalizePath(pathOnly)
+
+  if (normalizedHoliday === '/management/holidays/' && method === 'GET') {
+    return handlePreviewHolidaysList(path)
+  }
+
+  if (normalizedHoliday === '/management/holidays/' && method === 'POST') {
+    return handlePreviewHolidayCreate(body)
+  }
+
+  if (normalizedHoliday === '/management/holidays/import/' && method === 'POST') {
+    return handlePreviewHolidayImport(body)
+  }
+
+  const statusMatch = pathOnly.match(/^\/management\/holidays\/(\d+)\/status\/?$/)
+  if (statusMatch && method === 'PATCH') {
+    return handlePreviewHolidayStatus(statusMatch[1], body)
+  }
+
+  const itemMatch = pathOnly.match(/^\/management\/holidays\/(\d+)\/?$/)
+  if (itemMatch && method === 'PATCH') {
+    return handlePreviewHolidayPatch(itemMatch[1], body)
+  }
+  if (itemMatch && method === 'DELETE') {
+    previewDeleteHoliday(Number(itemMatch[1]))
+    return null
   }
 
   return undefined
@@ -233,6 +304,224 @@ function handlePreviewInvitation(body: unknown) {
     }
     throw new ApiError(500, 'Invitation submission failed.', 'server_error')
   }
+}
+
+function handlePreviewActivityTypes(path: string, method: string, body: unknown) {
+  const pathOnly = path.split('?')[0] ?? path
+  const normalized = normalizePath(pathOnly)
+
+  if (normalized === '/management/categories/' && method === 'GET') {
+    return handlePreviewCategoriesList(path)
+  }
+
+  if (normalized === '/management/categories/' && method === 'POST') {
+    return handlePreviewCategoryCreate(body)
+  }
+
+  const categoryStatusMatch = pathOnly.match(/^\/management\/categories\/(\d+)\/status\/?$/)
+  if (categoryStatusMatch && method === 'PATCH') {
+    return handlePreviewCategoryStatus(categoryStatusMatch[1], body)
+  }
+
+  const categoryItemMatch = pathOnly.match(/^\/management\/categories\/(\d+)\/?$/)
+  if (categoryItemMatch && method === 'PATCH') {
+    return handlePreviewCategoryPatch(categoryItemMatch[1], body)
+  }
+  if (categoryItemMatch && method === 'DELETE') {
+    previewDeleteCategory(Number(categoryItemMatch[1]))
+    return null
+  }
+
+  if (normalized === '/management/activity-types/' && method === 'GET') {
+    return handlePreviewActivityTypesList(path)
+  }
+
+  if (normalized === '/management/activity-types/' && method === 'POST') {
+    return handlePreviewActivityTypeCreate(body)
+  }
+
+  const statusMatch = pathOnly.match(/^\/management\/activity-types\/(\d+)\/status\/?$/)
+  if (statusMatch && method === 'PATCH') {
+    return handlePreviewActivityTypeStatus(statusMatch[1], body)
+  }
+
+  const itemMatch = pathOnly.match(/^\/management\/activity-types\/(\d+)\/?$/)
+  if (itemMatch && method === 'PATCH') {
+    return handlePreviewActivityTypePatch(itemMatch[1], body)
+  }
+  if (itemMatch && method === 'DELETE') {
+    previewDeleteActivityType(Number(itemMatch[1]))
+    return null
+  }
+
+  return undefined
+}
+
+function handlePreviewCategoryCreate(body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const data = body as CategoryCreateBody
+  return previewCreateCategory({
+    name: typeof data.name === 'string' ? data.name : '',
+    description: typeof data.description === 'string' ? data.description : '',
+  })
+}
+
+function handlePreviewCategoryPatch(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  return previewPatchCategory(Number(idRaw), body as CategoryPatchBody)
+}
+
+function handlePreviewCategoryStatus(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const status = (body as { status?: unknown }).status
+  if (typeof status !== 'boolean') {
+    throw new ApiError(400, 'status: Invalid status.', 'invalid')
+  }
+  return previewPatchCategoryStatus(Number(idRaw), status)
+}
+
+function handlePreviewCategoriesList(path: string) {
+  const params = parseQueryFromPath(path)
+  try {
+    return getPreviewCategoriesList(params)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Invalid request.'
+    if (message === 'Invalid page') {
+      throw new ApiError(
+        400,
+        'Invalid page: must be a positive whole number (1, 2, 3, ...).',
+        'invalid',
+      )
+    }
+    if (message === 'Page out of range.') {
+      throw new ApiError(400, 'Page out of range.', 'invalid')
+    }
+    if (message === 'Invalid filter.') {
+      throw new ApiError(400, 'Invalid filter.', 'invalid')
+    }
+    throw new ApiError(400, message, 'invalid')
+  }
+}
+
+function handlePreviewActivityTypesList(path: string) {
+  const params = parseQueryFromPath(path)
+  try {
+    return getPreviewActivityTypesList(params)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Invalid request.'
+    if (message === 'Invalid page') {
+      throw new ApiError(
+        400,
+        'Invalid page: must be a positive whole number (1, 2, 3, ...).',
+        'invalid',
+      )
+    }
+    if (message === 'Page out of range.') {
+      throw new ApiError(400, 'Page out of range.', 'invalid')
+    }
+    throw new ApiError(400, message, 'invalid')
+  }
+}
+
+function handlePreviewActivityTypeCreate(body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const data = body as ActivityTypeCreateBody
+  return previewCreateActivityType({
+    name: typeof data.name === 'string' ? data.name : '',
+    description: typeof data.description === 'string' ? data.description : '',
+    icon: typeof data.icon === 'string' ? data.icon : '',
+    color: typeof data.color === 'string' ? data.color : '',
+    category_id: typeof data.category_id === 'number' ? data.category_id : Number.NaN,
+  })
+}
+
+function handlePreviewActivityTypePatch(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  return previewPatchActivityType(Number(idRaw), body as ActivityTypePatchBody)
+}
+
+function handlePreviewActivityTypeStatus(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const status = (body as { status?: unknown }).status
+  if (typeof status !== 'boolean') {
+    throw new ApiError(400, 'status: Invalid status.', 'invalid')
+  }
+  return previewPatchActivityTypeStatus(Number(idRaw), status)
+}
+
+function handlePreviewHolidaysList(path: string) {
+  const params = parseQueryFromPath(path)
+  try {
+    return getPreviewHolidaysList(params)
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Invalid request.'
+    if (message === 'Invalid page') {
+      throw new ApiError(
+        400,
+        'Invalid page: must be a positive whole number (1, 2, 3, ...).',
+        'invalid',
+      )
+    }
+    if (message === 'Page out of range.') {
+      throw new ApiError(400, 'Page out of range.', 'invalid')
+    }
+    throw new ApiError(400, message, 'invalid')
+  }
+}
+
+function handlePreviewHolidayCreate(body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const data = body as HolidayCreateBody
+  return previewCreateHoliday({
+    name: typeof data.name === 'string' ? data.name : '',
+    start_date: typeof data.start_date === 'string' ? data.start_date : '',
+    end_date: typeof data.end_date === 'string' ? data.end_date : '',
+  })
+}
+
+function handlePreviewHolidayPatch(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  return previewPatchHoliday(Number(idRaw), body as HolidayPatchBody)
+}
+
+function handlePreviewHolidayStatus(idRaw: string, body: unknown) {
+  if (!body || typeof body !== 'object' || body instanceof FormData) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const status = (body as { status?: unknown }).status
+  if (typeof status !== 'boolean') {
+    throw new ApiError(400, 'status: Invalid status.', 'invalid')
+  }
+  return previewPatchHolidayStatus(Number(idRaw), status)
+}
+
+async function handlePreviewHolidayImport(body: unknown) {
+  if (!(body instanceof FormData)) {
+    throw new ApiError(400, 'Invalid JSON object.', 'invalid')
+  }
+  const file = body.get('file')
+  if (!(file instanceof File)) {
+    throw new ApiError(400, 'file: This field is required.', 'invalid', undefined, {
+      fieldErrors: { file: ['This field is required.'] },
+    })
+  }
+  return previewImportHolidays(file)
 }
 
 function handlePreviewUserStatus(userIdRaw: string, body: unknown) {

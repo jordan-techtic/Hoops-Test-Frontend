@@ -1,6 +1,16 @@
 import type {
+  ActivityTypeRow,
+  ActivityTypesListResponse,
+  ActivityTypeStatusPatchResponse,
   AuthStatusResponse,
+  CategoriesListResponse,
+  CategoryRow,
+  CategoryStatusPatchResponse,
   HealthResponse,
+  HolidayImportResponse,
+  HolidayRow,
+  HolidaysListResponse,
+  HolidayStatusPatchResponse,
   ManageUsersListResponse,
   PasswordLastUpdatedResponse,
   ProfileResponse,
@@ -39,6 +49,159 @@ export const mockUserProfile: ProfileResponse = {
 
 export const mockPasswordLastUpdated: PasswordLastUpdatedResponse = {
   last_changed_at: '2025-08-18T12:00:00.000Z',
+}
+
+export const mockHolidaysList: HolidaysListResponse = {
+  results: [
+    {
+      id: 1,
+      name: "New Year's Day",
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+    {
+      id: 2,
+      name: 'Memorial Day',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+    {
+      id: 3,
+      name: '4th of July',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+    {
+      id: 4,
+      name: 'Labor Day',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: false,
+    },
+    {
+      id: 5,
+      name: 'Christmas Day',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: false,
+    },
+    {
+      id: 6,
+      name: 'Robert Taylor',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+  ],
+  total: 18,
+  page: 1,
+  page_size: 6,
+}
+
+export const mockActivityTypesList: ActivityTypesListResponse = {
+  results: [
+    {
+      id: 1,
+      name: 'Blog post',
+      description: 'Publish URL or outline',
+      icon: 'e-learning',
+      color: '#A21D35',
+      category_id: 1,
+      category: { id: 1, name: 'Promotions' },
+      status: true,
+      created_date: '2026-09-10T00:00:00Z',
+    },
+    {
+      id: 2,
+      name: 'Email send',
+      description: 'Email subject or audience notes',
+      icon: 'envelope',
+      color: '#0083BA',
+      category_id: 1,
+      category: { id: 1, name: 'Promotions' },
+      status: true,
+      created_date: '2026-09-12T00:00:00Z',
+    },
+    {
+      id: 3,
+      name: 'Product focus',
+      description: 'Product or offer notes',
+      icon: 'document',
+      color: '#2A9D8F',
+      category_id: 2,
+      category: { id: 2, name: 'Content' },
+      status: false,
+      created_date: '2026-09-14T00:00:00Z',
+    },
+    {
+      id: 4,
+      name: 'Seasonal focus',
+      description: 'Season or campaign notes',
+      icon: 'comment',
+      color: '#F4A261',
+      category_id: 3,
+      category: { id: 3, name: 'Focuses' },
+      status: true,
+      created_date: '2026-09-15T00:00:00Z',
+    },
+    {
+      id: 5,
+      name: 'SMS send',
+      description: 'SMS copy or audience notes',
+      icon: 'megaphone',
+      color: '#E76F51',
+      category_id: 3,
+      category: { id: 3, name: 'Focuses' },
+      status: true,
+      created_date: '2026-09-18T00:00:00Z',
+    },
+    {
+      id: 6,
+      name: 'Social post',
+      description: 'Channel or creative notes',
+      icon: 'gamepad',
+      color: '#E76F51',
+      category_id: 2,
+      category: { id: 2, name: 'Content' },
+      status: false,
+      created_date: '2026-09-20T00:00:00Z',
+    },
+  ],
+  total: 34,
+  page: 1,
+  page_size: 6,
+}
+
+export const mockCategoriesList: CategoriesListResponse = {
+  results: [
+    {
+      id: 1,
+      name: 'Promotions',
+      description: 'Email, SMS, and other promotional sends',
+      status: true,
+      created_date: '2026-08-12T00:00:00Z',
+    },
+    {
+      id: 2,
+      name: 'Content',
+      description: 'Blog posts, social posts, and other content',
+      status: true,
+      created_date: '2026-08-15T00:00:00Z',
+    },
+    {
+      id: 3,
+      name: 'Focuses',
+      description: 'Product and seasonal campaign focuses',
+      status: true,
+      created_date: '2026-08-20T00:00:00Z',
+    },
+  ],
+  total: 12,
+  page: 1,
+  page_size: 6,
 }
 
 export const mockManageUsersList: ManageUsersListResponse = {
@@ -183,10 +346,144 @@ export function createContractFetchMock(): typeof fetch {
       return new Response(null, { status: 404 })
     }
 
+    if (method === 'GET' && isHolidaysListPath(path)) {
+      return jsonResponse(mockHolidaysList)
+    }
+
+    if (method === 'POST' && matchesApiPath(path, '/api/management/holidays')) {
+      const created: HolidayRow = {
+        id: 99,
+        name: 'Founders Day',
+        start_date: '2026-03-01',
+        end_date: '2026-03-01',
+        status: true,
+      }
+      return jsonResponse(created, 201)
+    }
+
+    if (method === 'POST' && matchesApiPath(path, '/api/management/holidays/import')) {
+      const imported: HolidayImportResponse = { imported_count: 2 }
+      return jsonResponse(imported)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/status\/?$/.test(path)) {
+      const holidayId = Number(path.split('/')[4])
+      const statusBody: HolidayStatusPatchResponse = { id: holidayId, status: false }
+      return jsonResponse(statusBody)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/?$/.test(path)) {
+      const holidayId = Number(path.split('/')[4])
+      const updated: HolidayRow = {
+        id: holidayId,
+        name: "New Year's Day",
+        start_date: '2026-01-01',
+        end_date: '2026-01-01',
+        status: true,
+      }
+      return jsonResponse(updated)
+    }
+
+    if (method === 'DELETE' && /^\/api\/management\/holidays\/\d+\/?$/.test(path)) {
+      return new Response(null, { status: 204 })
+    }
+
+    if (method === 'GET' && isCategoriesListPath(path)) {
+      return jsonResponse(mockCategoriesList)
+    }
+
+    if (method === 'POST' && matchesApiPath(path, '/api/management/categories')) {
+      const created: CategoryRow = {
+        id: 99,
+        name: 'Wholesale',
+        description: 'Trade communications',
+        status: true,
+        created_date: '2026-08-29T00:00:00Z',
+      }
+      return jsonResponse(created, 201)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/status\/?$/.test(path)) {
+      const categoryId = Number(path.split('/')[4])
+      const statusBody: CategoryStatusPatchResponse = { id: categoryId, status: false }
+      return jsonResponse(statusBody)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/?$/.test(path)) {
+      const categoryId = Number(path.split('/')[4])
+      const updated: CategoryRow = {
+        ...mockCategoriesList.results[0],
+        id: categoryId,
+        name: 'Promotions updated',
+      }
+      return jsonResponse(updated)
+    }
+
+    if (method === 'DELETE' && /^\/api\/management\/categories\/\d+\/?$/.test(path)) {
+      return new Response(null, { status: 204 })
+    }
+
+    if (method === 'GET' && isActivityTypesListPath(path)) {
+      return jsonResponse(mockActivityTypesList)
+    }
+
+    if (method === 'POST' && matchesApiPath(path, '/api/management/activity-types')) {
+      const created: ActivityTypeRow = {
+        id: 99,
+        name: 'Q4 Product Launch Campaign',
+        description: 'Launch notes',
+        icon: 'e-learning',
+        color: '#A01028',
+        category_id: 1,
+        category: { id: 1, name: 'Promotions' },
+        status: true,
+        created_date: '2026-09-22T00:00:00Z',
+      }
+      return jsonResponse(created, 201)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/activity-types\/\d+\/status\/?$/.test(path)) {
+      const activityId = Number(path.split('/')[4])
+      const statusBody: ActivityTypeStatusPatchResponse = { id: activityId, status: false }
+      return jsonResponse(statusBody)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/activity-types\/\d+\/?$/.test(path)) {
+      const activityId = Number(path.split('/')[4])
+      const updated: ActivityTypeRow = {
+        ...mockActivityTypesList.results[0],
+        id: activityId,
+        name: 'Blog post updated',
+      }
+      return jsonResponse(updated)
+    }
+
+    if (method === 'DELETE' && /^\/api\/management\/activity-types\/\d+\/?$/.test(path)) {
+      return new Response(null, { status: 204 })
+    }
+
     return jsonResponse({ detail: 'Not found.', code: 'not_found' }, 404)
   }
 }
 
+function matchesApiPath(pathname: string, expected: string): boolean {
+  return pathname === expected || pathname === `${expected}/`
+}
+
 function isManageUsersListPath(pathname: string): boolean {
   return pathname === '/api/manage-users/users/' || pathname === '/api/manage-users/users'
+}
+
+function isHolidaysListPath(pathname: string): boolean {
+  return pathname === '/api/management/holidays/' || pathname === '/api/management/holidays'
+}
+
+function isCategoriesListPath(pathname: string): boolean {
+  return pathname === '/api/management/categories/' || pathname === '/api/management/categories'
+}
+
+function isActivityTypesListPath(pathname: string): boolean {
+  return (
+    pathname === '/api/management/activity-types/' || pathname === '/api/management/activity-types'
+  )
 }

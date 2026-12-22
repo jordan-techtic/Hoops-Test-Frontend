@@ -44,7 +44,6 @@ export type ProfilePatchBody = {
   last_name?: string
   email?: string
   phone?: string
-  role?: string
   bio?: string
 }
 
@@ -195,4 +194,152 @@ export type CalendarActivityDetailResponse = {
   campaign_code: string
   activity_type: CalendarActivityType
   detail: CalendarActivityDetailFields
+}
+
+export type HolidayRow = {
+  id: number
+  name: string
+  start_date: string
+  end_date: string
+  status: boolean
+}
+
+export type HolidaysListResponse = {
+  results: HolidayRow[]
+  page: number
+  page_size: number
+  total: number
+}
+
+export type HolidaysListQuery = {
+  search?: string
+  page?: number
+}
+
+export type HolidayCreateBody = {
+  name: string
+  start_date: string
+  end_date: string
+}
+
+export type HolidayPatchBody = {
+  name?: string
+  start_date?: string
+  end_date?: string
+  status?: boolean
+}
+
+export type HolidayStatusPatchBody = {
+  status: boolean
+}
+
+export type HolidayStatusPatchResponse = {
+  id: number
+  status: boolean
+}
+
+export type HolidayImportResponse = {
+  imported_count: number
+}
+
+export type HolidayImportRowError = {
+  row: number
+  field: string
+  message: string
+}
+
+export type CategoryRow = {
+  id: number
+  name: string
+  description: string
+  status: boolean
+  created_date: string
+}
+
+export type CategoriesListResponse = {
+  results: CategoryRow[]
+  page: number
+  page_size: number
+  total: number
+}
+
+export type CategoriesListQuery = {
+  search?: string
+  page?: number
+  active_only?: boolean
+}
+
+export type CategoryCreateBody = {
+  name: string
+  description?: string
+}
+
+export type CategoryPatchBody = {
+  name?: string
+  description?: string
+  status?: boolean
+}
+
+export type CategoryStatusPatchBody = {
+  status: boolean
+}
+
+export type CategoryStatusPatchResponse = {
+  id: number
+  status: boolean
+}
+
+export type ActivityTypeCategory = {
+  id: number
+  name: string
+}
+
+export type ActivityTypeRow = {
+  id: number
+  name: string
+  description: string | null
+  icon: string | null
+  color: string | null
+  category_id: number | null
+  category: ActivityTypeCategory | null
+  status: boolean
+  created_date: string | null
+}
+
+export type ActivityTypesListResponse = {
+  results: ActivityTypeRow[]
+  page: number
+  page_size: number
+  total: number
+}
+
+export type ActivityTypesListQuery = {
+  search?: string
+  page?: number
+}
+
+export type ActivityTypeCreateBody = {
+  name: string
+  description: string
+  icon: string
+  color: string
+  category_id: number
+}
+
+export type ActivityTypePatchBody = {
+  name?: string
+  description?: string
+  icon?: string
+  color?: string
+  category_id?: number
+  status?: boolean
+}
+
+export type ActivityTypeStatusPatchBody = {
+  status: boolean
+}
+
+export type ActivityTypeStatusPatchResponse = {
+  id: number
+  status: boolean
 }

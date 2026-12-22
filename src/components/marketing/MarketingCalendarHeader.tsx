@@ -112,14 +112,40 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
                   My Profile
                 </Link>
                 {canManageUsers ? (
-                  <Link
-                    className="mc-header__menu-item"
-                    role="menuitem"
-                    to="/manage-users"
-                    onClick={() => setMenuOpen(false)}
-                  >
-                    Manage Users
-                  </Link>
+                  <>
+                    <Link
+                      className="mc-header__menu-item"
+                      role="menuitem"
+                      to="/manage-users"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Manage Users
+                    </Link>
+                    <Link
+                      className="mc-header__menu-item"
+                      role="menuitem"
+                      to="/management/holidays"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Holiday Management
+                    </Link>
+                    <Link
+                      className="mc-header__menu-item"
+                      role="menuitem"
+                      to="/management/activity-types"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Manage Activity Type
+                    </Link>
+                    <Link
+                      className="mc-header__menu-item"
+                      role="menuitem"
+                      to="/management/categories"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Manage Category
+                    </Link>
+                  </>
                 ) : null}
                 <button
                   type="button"

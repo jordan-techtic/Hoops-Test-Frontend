@@ -2,6 +2,9 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { RequireAuth } from '../auth/RequireAuth'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { RequireManageUsers } from '../auth/RequireManageUsers'
+import { ManageActivityTypes } from '../pages/ManageActivityTypes'
+import { ManageCategories } from '../pages/ManageCategories'
+import { ManageHolidays } from '../pages/ManageHolidays'
 import { ManageUsers } from '../pages/ManageUsers'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
@@ -42,6 +45,46 @@ export const routeConfig: RouteObject[] = [
       <RequireAuth>
         <RequireManageUsers>
           <ManageUsers />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/management/holidays',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageHolidays />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/management/activity-types',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageActivityTypes />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/management/activity-types/new',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageActivityTypes />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/management/categories',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageCategories />
         </RequireManageUsers>
       </RequireAuth>
     ),
