@@ -21,4 +21,10 @@ describe('humanizeApiErrorMessage', () => {
       ),
     ).toBe('Too short. Confirm password: Passwords do not match.')
   })
+
+  it('labels holiday field errors', () => {
+    expect(humanizeApiErrorMessage('start_date: Enter a valid date.')).toBe(
+      'Start date: Enter a valid date.',
+    )
+  })
 })

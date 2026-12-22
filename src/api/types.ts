@@ -196,3 +196,55 @@ export type CalendarActivityDetailResponse = {
   activity_type: CalendarActivityType
   detail: CalendarActivityDetailFields
 }
+
+export type HolidayRow = {
+  id: number
+  name: string
+  start_date: string
+  end_date: string
+  status: boolean
+}
+
+export type HolidaysListResponse = {
+  results: HolidayRow[]
+  page: number
+  page_size: number
+  total: number
+}
+
+export type HolidaysListQuery = {
+  search?: string
+  page?: number
+}
+
+export type HolidayCreateBody = {
+  name: string
+  start_date: string
+  end_date: string
+}
+
+export type HolidayPatchBody = {
+  name?: string
+  start_date?: string
+  end_date?: string
+  status?: boolean
+}
+
+export type HolidayStatusPatchBody = {
+  status: boolean
+}
+
+export type HolidayStatusPatchResponse = {
+  id: number
+  status: boolean
+}
+
+export type HolidayImportResponse = {
+  imported_count: number
+}
+
+export type HolidayImportRowError = {
+  row: number
+  field: string
+  message: string
+}

@@ -1,6 +1,10 @@
 import type {
   AuthStatusResponse,
   HealthResponse,
+  HolidayImportResponse,
+  HolidayRow,
+  HolidaysListResponse,
+  HolidayStatusPatchResponse,
   ManageUsersListResponse,
   PasswordLastUpdatedResponse,
   ProfileResponse,
@@ -39,6 +43,56 @@ export const mockUserProfile: ProfileResponse = {
 
 export const mockPasswordLastUpdated: PasswordLastUpdatedResponse = {
   last_changed_at: '2025-08-18T12:00:00.000Z',
+}
+
+export const mockHolidaysList: HolidaysListResponse = {
+  results: [
+    {
+      id: 1,
+      name: "New Year's Day",
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+    {
+      id: 2,
+      name: 'Memorial Day',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+    {
+      id: 3,
+      name: '4th of July',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+    {
+      id: 4,
+      name: 'Labor Day',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: false,
+    },
+    {
+      id: 5,
+      name: 'Christmas Day',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: false,
+    },
+    {
+      id: 6,
+      name: 'Robert Taylor',
+      start_date: '2026-01-01',
+      end_date: '2026-01-01',
+      status: true,
+    },
+  ],
+  total: 18,
+  page: 1,
+  page_size: 6,
 }
 
 export const mockManageUsersList: ManageUsersListResponse = {
@@ -183,10 +237,56 @@ export function createContractFetchMock(): typeof fetch {
       return new Response(null, { status: 404 })
     }
 
+    if (method === 'GET' && isHolidaysListPath(path)) {
+      return jsonResponse(mockHolidaysList)
+    }
+
+    if (method === 'POST' && path === '/api/management/holidays/') {
+      const created: HolidayRow = {
+        id: 99,
+        name: 'Founders Day',
+        start_date: '2026-03-01',
+        end_date: '2026-03-01',
+        status: true,
+      }
+      return jsonResponse(created, 201)
+    }
+
+    if (method === 'POST' && path === '/api/management/holidays/import/') {
+      const imported: HolidayImportResponse = { imported_count: 2 }
+      return jsonResponse(imported)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/status\/$/.test(path)) {
+      const holidayId = Number(path.split('/')[4])
+      const statusBody: HolidayStatusPatchResponse = { id: holidayId, status: false }
+      return jsonResponse(statusBody)
+    }
+
+    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/$/.test(path)) {
+      const holidayId = Number(path.split('/')[4])
+      const updated: HolidayRow = {
+        id: holidayId,
+        name: "New Year's Day",
+        start_date: '2026-01-01',
+        end_date: '2026-01-01',
+        status: true,
+      }
+      return jsonResponse(updated)
+    }
+
+    if (method === 'DELETE' && /^\/api\/management\/holidays\/\d+\/$/.test(path)) {
+      return new Response(null, { status: 204 })
+    }
+
     return jsonResponse({ detail: 'Not found.', code: 'not_found' }, 404)
   }
 }
 
 function isManageUsersListPath(pathname: string): boolean {
   return pathname === '/api/manage-users/users/' || pathname === '/api/manage-users/users'
+}
+
+function isHolidaysListPath(pathname: string): boolean {
+  return pathname === '/api/management/holidays/' || pathname === '/api/management/holidays'
 }

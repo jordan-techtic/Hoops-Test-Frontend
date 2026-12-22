@@ -2,6 +2,7 @@ import { createBrowserRouter, Navigate, type RouteObject } from 'react-router-do
 import { RequireAuth } from '../auth/RequireAuth'
 import { NotFoundPage } from '../pages/NotFoundPage'
 import { RequireManageUsers } from '../auth/RequireManageUsers'
+import { ManageHolidays } from '../pages/ManageHolidays'
 import { ManageUsers } from '../pages/ManageUsers'
 import { MyProfilePage } from '../pages/MyProfilePage'
 import { SignInPage } from '../pages/SignInPage'
@@ -42,6 +43,16 @@ export const routeConfig: RouteObject[] = [
       <RequireAuth>
         <RequireManageUsers>
           <ManageUsers />
+        </RequireManageUsers>
+      </RequireAuth>
+    ),
+  },
+  {
+    path: '/management/holidays',
+    element: (
+      <RequireAuth>
+        <RequireManageUsers>
+          <ManageHolidays />
         </RequireManageUsers>
       </RequireAuth>
     ),

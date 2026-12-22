@@ -20,4 +20,31 @@ describe('parseApiError', () => {
     expect(error.code).toBe('unknown_error')
     expect(error.message).toBe('Server Error')
   })
+
+  it('maps management field errors without a detail key', async () => {
+    const response = new Response(
+      JSON.stringify({ errors: { name: ['This field may not be blank.'] } }),
+      { status: 400, statusText: 'Bad Request' },
+    )
+    const error = await parseApiError(response)
+    expect(error.code).toBe('invalid')
+    expect(error.fieldErrors).toEqual({ name: ['This field may not be blank.'] })
+    expect(error.message).toContain('name:')
+  })
+
+  it('maps holiday CSV row errors', async () => {
+    const response = new Response(
+      JSON.stringify({
+        row_errors: [{ row: 3, field: 'end_date', message: 'End date cannot be earlier than the start date.' }],
+      }),
+      { status: 400, statusText: 'Bad Request' },
+    )
+    const error = await parseApiError(response)
+    expect(error.rowErrors?.[0]).toEqual({
+      row: 3,
+      field: 'end_date',
+      message: 'End date cannot be earlier than the start date.',
+    })
+    expect(error.message).toContain('Row 3')
+  })
 })

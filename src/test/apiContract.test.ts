@@ -13,6 +13,14 @@ import {
   submitUserInvitation,
 } from '../api/manageUsers'
 import {
+  createHoliday,
+  deleteHoliday,
+  fetchHolidaysList,
+  importHolidaysCsv,
+  patchHoliday,
+  patchHolidayStatus,
+} from '../api/holidays'
+import {
   changeMyPassword,
   fetchMyProfile,
   fetchPasswordLastUpdated,
@@ -156,5 +164,65 @@ describe('frontend API contract wiring', () => {
     expect(lastFetchCall()?.[0]).toBe(
       `${API}/calendar/annotations/?start_date=2026-01-01&end_date=2026-12-31`,
     )
+  })
+
+  it('GET /management/holidays/ with optional query params', async () => {
+    await fetchHolidaysList({ search: 'Labor', page: 2 })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/?search=Labor&page=2`)
+  })
+
+  it('POST /management/holidays/ with name and dates', async () => {
+    await createHoliday({
+      name: 'Founders Day',
+      start_date: '2026-03-01',
+      end_date: '2026-03-01',
+    })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Founders Day',
+        start_date: '2026-03-01',
+        end_date: '2026-03-01',
+      }),
+    })
+  })
+
+  it('PATCH /management/holidays/{id}/', async () => {
+    await patchHoliday(1, { name: "New Year's Day", status: false })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/1/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ name: "New Year's Day", status: false }),
+    })
+  })
+
+  it('PATCH /management/holidays/{id}/status/', async () => {
+    await patchHolidayStatus(4, { status: false })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/4/status/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ status: false }),
+    })
+  })
+
+  it('DELETE /management/holidays/{id}/', async () => {
+    await deleteHoliday(5)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/5/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
+  })
+
+  it('POST /management/holidays/import/ as multipart file', async () => {
+    const file = new File(['name,start_date,end_date,status\n'], 'holidays.csv', {
+      type: 'text/csv',
+    })
+    await importHolidaysCsv(file)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/import/`)
+    const init = lastFetchCall()?.[1]
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBeInstanceOf(FormData)
+    const headers = init?.headers as Record<string, string>
+    expect(headers['Content-Type']).toBeUndefined()
+    expect(headers.Authorization).toBe('Bearer contract-access-token')
   })
 })
