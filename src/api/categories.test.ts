@@ -39,7 +39,7 @@ describe('categories API mutations', () => {
     await createCategory({ name: 'Wholesale', description: 'Trade communications' })
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/management/categories/',
+      'http://127.0.0.1:8000/api/management/categories',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ name: 'Wholesale', description: 'Trade communications' }),
@@ -90,11 +90,11 @@ describe('categories API mutations', () => {
     await patchCategoryStatus(1, { status: false })
     await deleteCategory(1)
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://127.0.0.1:8000/api/management/categories/1/')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://127.0.0.1:8000/api/management/categories/1')
     expect(fetchMock.mock.calls[1]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/categories/1/status/',
+      'http://127.0.0.1:8000/api/management/categories/1/status',
     )
-    expect(fetchMock.mock.calls[2]?.[0]).toBe('http://127.0.0.1:8000/api/management/categories/1/')
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('http://127.0.0.1:8000/api/management/categories/1')
     expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
@@ -108,7 +108,7 @@ describe('categories API mutations', () => {
     )
     await fetchCategoriesList({ search: 'Promo', page: 2 })
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/categories/?search=Promo&page=2',
+      'http://127.0.0.1:8000/api/management/categories?search=Promo&page=2',
     )
   })
 })

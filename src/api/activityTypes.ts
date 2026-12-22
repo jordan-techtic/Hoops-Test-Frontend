@@ -19,7 +19,7 @@ export function buildActivityTypesListPath(query: ActivityTypesListQuery = {}): 
     params.set('page', String(query.page))
   }
   const queryString = params.toString()
-  return queryString ? `/management/activity-types/?${queryString}` : '/management/activity-types/'
+  return queryString ? `/management/activity-types?${queryString}` : '/management/activity-types'
 }
 
 export async function fetchActivityTypesList(
@@ -36,7 +36,7 @@ export async function createActivityType(
   body: ActivityTypeCreateBody,
   signal?: AbortSignal,
 ): Promise<ActivityTypeRow> {
-  return apiRequest<ActivityTypeRow>('/management/activity-types/', {
+  return apiRequest<ActivityTypeRow>('/management/activity-types', {
     method: 'POST',
     body,
     signal,
@@ -48,7 +48,7 @@ export async function patchActivityType(
   body: ActivityTypePatchBody,
   signal?: AbortSignal,
 ): Promise<ActivityTypeRow> {
-  return apiRequest<ActivityTypeRow>(`/management/activity-types/${activityTypeId}/`, {
+  return apiRequest<ActivityTypeRow>(`/management/activity-types/${activityTypeId}`, {
     method: 'PATCH',
     body,
     signal,
@@ -61,7 +61,7 @@ export async function patchActivityTypeStatus(
   signal?: AbortSignal,
 ): Promise<ActivityTypeStatusPatchResponse> {
   return apiRequest<ActivityTypeStatusPatchResponse>(
-    `/management/activity-types/${activityTypeId}/status/`,
+    `/management/activity-types/${activityTypeId}/status`,
     { method: 'PATCH', body, signal },
   )
 }
@@ -70,7 +70,7 @@ export async function deleteActivityType(
   activityTypeId: number,
   signal?: AbortSignal,
 ): Promise<void> {
-  await apiRequest<void>(`/management/activity-types/${activityTypeId}/`, {
+  await apiRequest<void>(`/management/activity-types/${activityTypeId}`, {
     method: 'DELETE',
     signal,
   })

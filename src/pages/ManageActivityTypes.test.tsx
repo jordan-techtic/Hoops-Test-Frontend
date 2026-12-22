@@ -31,7 +31,7 @@ const page1Rows: ActivityTypeRow[] = [
     icon: 'e-learning',
     color: '#A21D35',
     category_id: 1,
-    category: 'Promotions',
+    category: { id: 1, name: 'Promotions' },
     status: true,
     created_date: '2026-09-10T00:00:00Z',
   },
@@ -42,7 +42,7 @@ const page1Rows: ActivityTypeRow[] = [
     icon: 'envelope',
     color: '#0083BA',
     category_id: 1,
-    category: 'Promotions',
+    category: { id: 1, name: 'Promotions' },
     status: true,
     created_date: '2026-09-12T00:00:00Z',
   },
@@ -53,7 +53,7 @@ const page1Rows: ActivityTypeRow[] = [
     icon: 'document',
     color: '#2A9D8F',
     category_id: 2,
-    category: 'Content',
+    category: { id: 2, name: 'Content' },
     status: false,
     created_date: '2026-09-14T00:00:00Z',
   },
@@ -64,7 +64,7 @@ const page1Rows: ActivityTypeRow[] = [
     icon: 'comment',
     color: '#F4A261',
     category_id: 3,
-    category: 'Focuses',
+    category: { id: 3, name: 'Focuses' },
     status: true,
     created_date: '2026-09-15T00:00:00Z',
   },
@@ -75,7 +75,7 @@ const page1Rows: ActivityTypeRow[] = [
     icon: 'megaphone',
     color: '#E76F51',
     category_id: 3,
-    category: 'Focuses',
+    category: { id: 3, name: 'Focuses' },
     status: true,
     created_date: '2026-09-18T00:00:00Z',
   },
@@ -86,7 +86,7 @@ const page1Rows: ActivityTypeRow[] = [
     icon: 'gamepad',
     color: '#E76F51',
     category_id: 2,
-    category: 'Content',
+    category: { id: 2, name: 'Content' },
     status: false,
     created_date: '2026-09-20T00:00:00Z',
   },
@@ -108,7 +108,7 @@ const listPage2: ActivityTypesListResponse = {
       icon: 'e-learning',
       color: '#A21D35',
       category_id: 1,
-      category: 'Promotions',
+      category: { id: 1, name: 'Promotions' },
       status: true,
       created_date: '2026-09-21T00:00:00Z',
     },
@@ -237,6 +237,48 @@ describe('ManageActivityTypes', () => {
     expect(screen.getByRole('button', { name: 'Add Activity' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'oPEN CALANDER' })).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Filter activities...')).toBeInTheDocument()
+  })
+
+  it('renders nested category names and null activity fields without crashing', async () => {
+    const mixedList: ActivityTypesListResponse = {
+      results: [
+        {
+          id: 1,
+          name: 'Blog post',
+          description: 'Publish URL or outline',
+          icon: 'e-learning',
+          color: '#A21D35',
+          category_id: 1,
+          category: { id: 1, name: 'Promotions' },
+          status: true,
+          created_date: '2026-09-10T00:00:00Z',
+        },
+        {
+          id: 2,
+          name: 'Uncategorized send',
+          description: null,
+          icon: null,
+          color: null,
+          category_id: null,
+          category: null,
+          status: false,
+          created_date: null,
+        },
+      ],
+      total: 2,
+      page: 1,
+      page_size: 6,
+    }
+    mockFetchSequence([() => jsonResponse(profilePayload), () => jsonResponse(mixedList)])
+
+    renderPage()
+
+    expect(await screen.findByText('Blog post')).toBeInTheDocument()
+    const blogRow = screen.getByText('Blog post').closest('tr')
+    expect(blogRow).not.toBeNull()
+    expect(within(blogRow as HTMLElement).getByText('Promotions')).toBeInTheDocument()
+    expect(screen.getByText('Uncategorized send')).toBeInTheDocument()
+    expect(screen.queryByText('[object Object]')).not.toBeInTheDocument()
   })
 
   it('shows list error without an empty-list message and offers retry', async () => {
@@ -477,7 +519,7 @@ describe('ManageActivityTypes', () => {
       icon: 'e-learning',
       color: '#A01028',
       category_id: 1,
-      category: 'Promotions',
+      category: { id: 1, name: 'Promotions' },
       status: true,
       created_date: '2026-09-22T00:00:00Z',
     }
@@ -489,7 +531,7 @@ describe('ManageActivityTypes', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (init?.method === 'POST' && url.endsWith('/management/activity-types/')) {
+      if (init?.method === 'POST' && /\/management\/activity-types\/?$/.test(url)) {
         return jsonResponse(created, 201)
       }
       if (isCategoriesList(url)) {
@@ -672,7 +714,7 @@ describe('ManageActivityTypes', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (init?.method === 'PATCH' && url.endsWith('/activity-types/1/')) {
+      if (init?.method === 'PATCH' && /\/activity-types\/1\/?$/.test(url)) {
         return jsonResponse({
           ...page1Rows[0],
           name: 'Blog post updated',
@@ -731,7 +773,7 @@ describe('ManageActivityTypes', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (url.includes('/status/') && init?.method === 'PATCH') {
+      if (url.includes('/status') && init?.method === 'PATCH') {
         return jsonResponse({ id: 1, status: false })
       }
       if (isActivityTypesList(url)) {

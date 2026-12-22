@@ -123,7 +123,11 @@ function renderPage() {
 }
 
 function isHolidaysList(url: string) {
-  return url.includes('/management/holidays') && !url.includes('/import')
+  return (
+    url.includes('/management/holidays') &&
+    !url.includes('/import') &&
+    !url.includes('/status')
+  )
 }
 
 describe('ManageHolidays', () => {
@@ -305,7 +309,7 @@ describe('ManageHolidays', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (init?.method === 'POST' && url.endsWith('/management/holidays/')) {
+      if (init?.method === 'POST' && /\/management\/holidays\/?$/.test(url)) {
         return jsonResponse(created, 201)
       }
       if (isHolidaysList(url)) {
@@ -367,7 +371,7 @@ describe('ManageHolidays', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (init?.method === 'PATCH' && url.endsWith('/holidays/1/')) {
+      if (init?.method === 'PATCH' && /\/holidays\/1\/?$/.test(url)) {
         return jsonResponse({
           ...page1Rows[0],
           name: "New Year's Day Observed",
@@ -423,7 +427,7 @@ describe('ManageHolidays', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (url.includes('/status/') && init?.method === 'PATCH') {
+      if (url.includes('/status') && init?.method === 'PATCH') {
         return jsonResponse({ id: 1, status: false })
       }
       if (isHolidaysList(url)) {
@@ -512,7 +516,7 @@ describe('ManageHolidays', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (url.includes('/import/') && init?.method === 'POST') {
+      if (url.includes('/holidays/import') && init?.method === 'POST') {
         return jsonResponse({ imported_count: 2 })
       }
       if (isHolidaysList(url)) {
@@ -544,7 +548,7 @@ describe('ManageHolidays', () => {
     await screen.findByText("New Year's Day")
 
     fetchMock.mockImplementation(async (input, init) => {
-      if (String(input).includes('/import/') && init?.method === 'POST') {
+      if (String(input).includes('/holidays/import') && init?.method === 'POST') {
         return jsonResponse(
           {
             row_errors: [
@@ -588,6 +592,8 @@ describe('ManageHolidays', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Upload' }))
 
     expect(await within(dialog).findByText(/unsupported file/i)).toBeInTheDocument()
-    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/import/'))).toBe(false)
+    expect(fetchMock.mock.calls.some((call) => String(call[0]).includes('/holidays/import'))).toBe(
+      false,
+    )
   })
 })

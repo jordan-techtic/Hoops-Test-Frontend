@@ -23,18 +23,18 @@ describe('activity types API', () => {
     logoutLocal()
   })
 
-  it('builds list URLs with a trailing slash', () => {
-    expect(buildActivityTypesListPath()).toBe('/management/activity-types/')
-    expect(buildActivityTypesListPath({ page: 1 })).toBe('/management/activity-types/')
+  it('builds slashless list URLs', () => {
+    expect(buildActivityTypesListPath()).toBe('/management/activity-types')
+    expect(buildActivityTypesListPath({ page: 1 })).toBe('/management/activity-types')
     expect(buildActivityTypesListPath({ page: 2, search: 'Blog' })).toBe(
-      '/management/activity-types/?search=Blog&page=2',
+      '/management/activity-types?search=Blog&page=2',
     )
   })
 
-  it('builds category list URLs with active_only', () => {
-    expect(buildCategoriesListPath()).toBe('/management/categories/')
+  it('builds slashless category list URLs with active_only', () => {
+    expect(buildCategoriesListPath()).toBe('/management/categories')
     expect(buildCategoriesListPath({ active_only: true, page: 2 })).toBe(
-      '/management/categories/?active_only=true&page=2',
+      '/management/categories?active_only=true&page=2',
     )
   })
 
@@ -55,7 +55,7 @@ describe('activity types API', () => {
     await fetchActivityTypesList({ page: 1 })
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/management/activity-types/',
+      'http://127.0.0.1:8000/api/management/activity-types',
       expect.objectContaining({
         method: 'GET',
         headers: expect.objectContaining({ Authorization: 'Bearer access-token' }),
@@ -74,7 +74,7 @@ describe('activity types API', () => {
           icon: 'e-learning',
           color: '#A01028',
           category_id: 1,
-          category: 'Promotions',
+          category: { id: 1, name: 'Promotions' },
           status: true,
           created_date: '2026-09-22T00:00:00Z',
         }),
@@ -91,7 +91,7 @@ describe('activity types API', () => {
     })
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/management/activity-types/',
+      'http://127.0.0.1:8000/api/management/activity-types',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -141,7 +141,7 @@ describe('activity types API', () => {
             icon: 'envelope',
             color: '#0083BA',
             category_id: 1,
-            category: 'Promotions',
+            category: { id: 1, name: 'Promotions' },
             status: true,
             created_date: '2026-09-10T00:00:00Z',
           }),
@@ -161,13 +161,13 @@ describe('activity types API', () => {
     await deleteActivityType(1)
 
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/activity-types/1/',
+      'http://127.0.0.1:8000/api/management/activity-types/1',
     )
     expect(fetchMock.mock.calls[1]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/activity-types/1/status/',
+      'http://127.0.0.1:8000/api/management/activity-types/1/status',
     )
     expect(fetchMock.mock.calls[2]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/activity-types/1/',
+      'http://127.0.0.1:8000/api/management/activity-types/1',
     )
     expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: 'DELETE' })
   })
@@ -217,10 +217,10 @@ describe('activity types API', () => {
     const rows = await fetchAllActiveCategories()
     expect(rows.map((row) => row.name)).toEqual(['Promotions', 'Content'])
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/categories/?active_only=true',
+      'http://127.0.0.1:8000/api/management/categories?active_only=true',
     )
     expect(fetchMock.mock.calls[1]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/categories/?active_only=true&page=2',
+      'http://127.0.0.1:8000/api/management/categories?active_only=true&page=2',
     )
   })
 
@@ -234,7 +234,7 @@ describe('activity types API', () => {
     )
     await fetchCategoriesList({ active_only: true })
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/categories/?active_only=true',
+      'http://127.0.0.1:8000/api/management/categories?active_only=true',
     )
   })
 })

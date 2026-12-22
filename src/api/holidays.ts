@@ -20,7 +20,7 @@ export function buildHolidaysListPath(query: HolidaysListQuery = {}): string {
     params.set('page', String(query.page))
   }
   const queryString = params.toString()
-  return queryString ? `/management/holidays/?${queryString}` : '/management/holidays/'
+  return queryString ? `/management/holidays?${queryString}` : '/management/holidays'
 }
 
 export async function fetchHolidaysList(
@@ -37,7 +37,7 @@ export async function createHoliday(
   body: HolidayCreateBody,
   signal?: AbortSignal,
 ): Promise<HolidayRow> {
-  return apiRequest<HolidayRow>('/management/holidays/', {
+  return apiRequest<HolidayRow>('/management/holidays', {
     method: 'POST',
     body,
     signal,
@@ -49,7 +49,7 @@ export async function patchHoliday(
   body: HolidayPatchBody,
   signal?: AbortSignal,
 ): Promise<HolidayRow> {
-  return apiRequest<HolidayRow>(`/management/holidays/${holidayId}/`, {
+  return apiRequest<HolidayRow>(`/management/holidays/${holidayId}`, {
     method: 'PATCH',
     body,
     signal,
@@ -61,7 +61,7 @@ export async function patchHolidayStatus(
   body: HolidayStatusPatchBody,
   signal?: AbortSignal,
 ): Promise<HolidayStatusPatchResponse> {
-  return apiRequest<HolidayStatusPatchResponse>(`/management/holidays/${holidayId}/status/`, {
+  return apiRequest<HolidayStatusPatchResponse>(`/management/holidays/${holidayId}/status`, {
     method: 'PATCH',
     body,
     signal,
@@ -69,7 +69,7 @@ export async function patchHolidayStatus(
 }
 
 export async function deleteHoliday(holidayId: number, signal?: AbortSignal): Promise<void> {
-  await apiRequest<void>(`/management/holidays/${holidayId}/`, {
+  await apiRequest<void>(`/management/holidays/${holidayId}`, {
     method: 'DELETE',
     signal,
   })
@@ -81,7 +81,7 @@ export async function importHolidaysCsv(
 ): Promise<HolidayImportResponse> {
   const body = new FormData()
   body.append('file', file)
-  return apiRequest<HolidayImportResponse>('/management/holidays/import/', {
+  return apiRequest<HolidayImportResponse>('/management/holidays/import', {
     method: 'POST',
     body,
     signal,

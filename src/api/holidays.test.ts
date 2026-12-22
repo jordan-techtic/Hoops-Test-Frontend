@@ -24,11 +24,11 @@ describe('holidays API', () => {
     logoutLocal()
   })
 
-  it('builds list URLs with a trailing slash', () => {
-    expect(buildHolidaysListPath()).toBe('/management/holidays/')
-    expect(buildHolidaysListPath({ page: 1 })).toBe('/management/holidays/')
+  it('builds slashless list URLs', () => {
+    expect(buildHolidaysListPath()).toBe('/management/holidays')
+    expect(buildHolidaysListPath({ page: 1 })).toBe('/management/holidays')
     expect(buildHolidaysListPath({ page: 2, search: 'Labor' })).toBe(
-      '/management/holidays/?search=Labor&page=2',
+      '/management/holidays?search=Labor&page=2',
     )
   })
 
@@ -49,7 +49,7 @@ describe('holidays API', () => {
     await fetchHolidaysList({ page: 1 })
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/management/holidays/',
+      'http://127.0.0.1:8000/api/management/holidays',
       expect.objectContaining({
         method: 'GET',
         headers: expect.objectContaining({ Authorization: 'Bearer access-token' }),
@@ -79,7 +79,7 @@ describe('holidays API', () => {
     })
 
     expect(fetchMock).toHaveBeenCalledWith(
-      'http://127.0.0.1:8000/api/management/holidays/',
+      'http://127.0.0.1:8000/api/management/holidays',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({
@@ -138,11 +138,11 @@ describe('holidays API', () => {
     await patchHolidayStatus(1, { status: false })
     await deleteHoliday(1)
 
-    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://127.0.0.1:8000/api/management/holidays/1/')
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('http://127.0.0.1:8000/api/management/holidays/1')
     expect(fetchMock.mock.calls[1]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/holidays/1/status/',
+      'http://127.0.0.1:8000/api/management/holidays/1/status',
     )
-    expect(fetchMock.mock.calls[2]?.[0]).toBe('http://127.0.0.1:8000/api/management/holidays/1/')
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('http://127.0.0.1:8000/api/management/holidays/1')
     expect(fetchMock.mock.calls[2]?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
@@ -162,7 +162,7 @@ describe('holidays API', () => {
 
     const init = fetchMock.mock.calls[0]?.[1]
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      'http://127.0.0.1:8000/api/management/holidays/import/',
+      'http://127.0.0.1:8000/api/management/holidays/import',
     )
     expect(init?.body).toBeInstanceOf(FormData)
     const headers = init?.headers as Record<string, string> | undefined

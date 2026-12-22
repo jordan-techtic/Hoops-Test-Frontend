@@ -195,26 +195,26 @@ describe('frontend API contract wiring', () => {
     )
   })
 
-  it('GET /management/holidays/ defaults to page 1 without a query string', async () => {
+  it('GET /management/holidays defaults to page 1 without a query string', async () => {
     await fetchHolidaysList()
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays`)
     expect(lastFetchCall()?.[1]?.headers).toMatchObject({
       Authorization: 'Bearer contract-access-token',
     })
   })
 
-  it('GET /management/holidays/ with optional query params', async () => {
+  it('GET /management/holidays with optional query params', async () => {
     await fetchHolidaysList({ search: 'Labor', page: 2 })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/?search=Labor&page=2`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays?search=Labor&page=2`)
   })
 
-  it('POST /management/holidays/ with name and dates', async () => {
+  it('POST /management/holidays with name and dates', async () => {
     await createHoliday({
       name: 'Founders Day',
       start_date: '2026-03-01',
       end_date: '2026-03-01',
     })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({
@@ -227,7 +227,7 @@ describe('frontend API contract wiring', () => {
 
   it('PATCH /management/holidays/{id}/', async () => {
     await patchHoliday(1, { name: "New Year's Day", status: false })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/1/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/1`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ name: "New Year's Day", status: false }),
@@ -236,7 +236,7 @@ describe('frontend API contract wiring', () => {
 
   it('PATCH /management/holidays/{id}/status/', async () => {
     await patchHolidayStatus(4, { status: false })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/4/status/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/4/status`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ status: false }),
@@ -245,39 +245,39 @@ describe('frontend API contract wiring', () => {
 
   it('DELETE /management/holidays/{id}/', async () => {
     await deleteHoliday(5)
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/5/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/5`)
     expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
-  it('GET /management/activity-types/ defaults to page 1 without a query string', async () => {
+  it('GET /management/activity-types defaults to page 1 without a query string', async () => {
     await fetchActivityTypesList()
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types`)
     expect(lastFetchCall()?.[1]?.headers).toMatchObject({
       Authorization: 'Bearer contract-access-token',
     })
   })
 
-  it('GET /management/activity-types/ with optional query params', async () => {
+  it('GET /management/activity-types with optional query params', async () => {
     await fetchActivityTypesList({ search: 'Blog', page: 2 })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/?search=Blog&page=2`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types?search=Blog&page=2`)
   })
 
-  it('GET /management/categories/ defaults to page 1 without a query string', async () => {
+  it('GET /management/categories defaults to page 1 without a query string', async () => {
     await fetchCategoriesList()
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories`)
     expect(lastFetchCall()?.[1]?.headers).toMatchObject({
       Authorization: 'Bearer contract-access-token',
     })
   })
 
-  it('GET /management/categories/ with active_only', async () => {
+  it('GET /management/categories with active_only', async () => {
     await fetchCategoriesList({ active_only: true, page: 2 })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/?active_only=true&page=2`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories?active_only=true&page=2`)
   })
 
-  it('POST /management/categories/', async () => {
+  it('POST /management/categories', async () => {
     await createCategory({ name: 'Wholesale', description: 'Trade communications' })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({ name: 'Wholesale', description: 'Trade communications' }),
@@ -286,7 +286,7 @@ describe('frontend API contract wiring', () => {
 
   it('PATCH /management/categories/{id}/', async () => {
     await patchCategory(1, { name: 'Promotions updated', status: false })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/1/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/1`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ name: 'Promotions updated', status: false }),
@@ -295,7 +295,7 @@ describe('frontend API contract wiring', () => {
 
   it('PATCH /management/categories/{id}/status/', async () => {
     await patchCategoryStatus(2, { status: false })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/2/status/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/2/status`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ status: false }),
@@ -304,11 +304,11 @@ describe('frontend API contract wiring', () => {
 
   it('DELETE /management/categories/{id}/', async () => {
     await deleteCategory(5)
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/5/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/5`)
     expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
-  it('POST /management/activity-types/', async () => {
+  it('POST /management/activity-types', async () => {
     await createActivityType({
       name: 'Launch',
       description: 'Notes',
@@ -316,7 +316,7 @@ describe('frontend API contract wiring', () => {
       color: '#A01028',
       category_id: 1,
     })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'POST',
       body: JSON.stringify({
@@ -331,7 +331,7 @@ describe('frontend API contract wiring', () => {
 
   it('PATCH /management/activity-types/{id}/', async () => {
     await patchActivityType(1, { name: 'Blog post updated', status: false })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/1/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/1`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ name: 'Blog post updated', status: false }),
@@ -340,7 +340,7 @@ describe('frontend API contract wiring', () => {
 
   it('PATCH /management/activity-types/{id}/status/', async () => {
     await patchActivityTypeStatus(4, { status: false })
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/4/status/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/4/status`)
     expect(lastFetchCall()?.[1]).toMatchObject({
       method: 'PATCH',
       body: JSON.stringify({ status: false }),
@@ -349,16 +349,16 @@ describe('frontend API contract wiring', () => {
 
   it('DELETE /management/activity-types/{id}/', async () => {
     await deleteActivityType(5)
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/5/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/5`)
     expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
   })
 
-  it('POST /management/holidays/import/ as multipart file', async () => {
+  it('POST /management/holidays/import as multipart file', async () => {
     const file = new File(['name,start_date,end_date,status\n'], 'holidays.csv', {
       type: 'text/csv',
     })
     await importHolidaysCsv(file)
-    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/import/`)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/import`)
     const init = lastFetchCall()?.[1]
     expect(init?.method).toBe('POST')
     expect(init?.body).toBeInstanceOf(FormData)

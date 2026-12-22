@@ -110,7 +110,7 @@ export const mockActivityTypesList: ActivityTypesListResponse = {
       icon: 'e-learning',
       color: '#A21D35',
       category_id: 1,
-      category: 'Promotions',
+      category: { id: 1, name: 'Promotions' },
       status: true,
       created_date: '2026-09-10T00:00:00Z',
     },
@@ -121,7 +121,7 @@ export const mockActivityTypesList: ActivityTypesListResponse = {
       icon: 'envelope',
       color: '#0083BA',
       category_id: 1,
-      category: 'Promotions',
+      category: { id: 1, name: 'Promotions' },
       status: true,
       created_date: '2026-09-12T00:00:00Z',
     },
@@ -132,7 +132,7 @@ export const mockActivityTypesList: ActivityTypesListResponse = {
       icon: 'document',
       color: '#2A9D8F',
       category_id: 2,
-      category: 'Content',
+      category: { id: 2, name: 'Content' },
       status: false,
       created_date: '2026-09-14T00:00:00Z',
     },
@@ -143,7 +143,7 @@ export const mockActivityTypesList: ActivityTypesListResponse = {
       icon: 'comment',
       color: '#F4A261',
       category_id: 3,
-      category: 'Focuses',
+      category: { id: 3, name: 'Focuses' },
       status: true,
       created_date: '2026-09-15T00:00:00Z',
     },
@@ -154,7 +154,7 @@ export const mockActivityTypesList: ActivityTypesListResponse = {
       icon: 'megaphone',
       color: '#E76F51',
       category_id: 3,
-      category: 'Focuses',
+      category: { id: 3, name: 'Focuses' },
       status: true,
       created_date: '2026-09-18T00:00:00Z',
     },
@@ -165,7 +165,7 @@ export const mockActivityTypesList: ActivityTypesListResponse = {
       icon: 'gamepad',
       color: '#E76F51',
       category_id: 2,
-      category: 'Content',
+      category: { id: 2, name: 'Content' },
       status: false,
       created_date: '2026-09-20T00:00:00Z',
     },
@@ -350,7 +350,7 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockHolidaysList)
     }
 
-    if (method === 'POST' && path === '/api/management/holidays/') {
+    if (method === 'POST' && matchesApiPath(path, '/api/management/holidays')) {
       const created: HolidayRow = {
         id: 99,
         name: 'Founders Day',
@@ -361,18 +361,18 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(created, 201)
     }
 
-    if (method === 'POST' && path === '/api/management/holidays/import/') {
+    if (method === 'POST' && matchesApiPath(path, '/api/management/holidays/import')) {
       const imported: HolidayImportResponse = { imported_count: 2 }
       return jsonResponse(imported)
     }
 
-    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/status\/$/.test(path)) {
+    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/status\/?$/.test(path)) {
       const holidayId = Number(path.split('/')[4])
       const statusBody: HolidayStatusPatchResponse = { id: holidayId, status: false }
       return jsonResponse(statusBody)
     }
 
-    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/$/.test(path)) {
+    if (method === 'PATCH' && /^\/api\/management\/holidays\/\d+\/?$/.test(path)) {
       const holidayId = Number(path.split('/')[4])
       const updated: HolidayRow = {
         id: holidayId,
@@ -384,7 +384,7 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(updated)
     }
 
-    if (method === 'DELETE' && /^\/api\/management\/holidays\/\d+\/$/.test(path)) {
+    if (method === 'DELETE' && /^\/api\/management\/holidays\/\d+\/?$/.test(path)) {
       return new Response(null, { status: 204 })
     }
 
@@ -392,7 +392,7 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockCategoriesList)
     }
 
-    if (method === 'POST' && path === '/api/management/categories/') {
+    if (method === 'POST' && matchesApiPath(path, '/api/management/categories')) {
       const created: CategoryRow = {
         id: 99,
         name: 'Wholesale',
@@ -403,13 +403,13 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(created, 201)
     }
 
-    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/status\/$/.test(path)) {
+    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/status\/?$/.test(path)) {
       const categoryId = Number(path.split('/')[4])
       const statusBody: CategoryStatusPatchResponse = { id: categoryId, status: false }
       return jsonResponse(statusBody)
     }
 
-    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/$/.test(path)) {
+    if (method === 'PATCH' && /^\/api\/management\/categories\/\d+\/?$/.test(path)) {
       const categoryId = Number(path.split('/')[4])
       const updated: CategoryRow = {
         ...mockCategoriesList.results[0],
@@ -419,7 +419,7 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(updated)
     }
 
-    if (method === 'DELETE' && /^\/api\/management\/categories\/\d+\/$/.test(path)) {
+    if (method === 'DELETE' && /^\/api\/management\/categories\/\d+\/?$/.test(path)) {
       return new Response(null, { status: 204 })
     }
 
@@ -427,7 +427,7 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(mockActivityTypesList)
     }
 
-    if (method === 'POST' && path === '/api/management/activity-types/') {
+    if (method === 'POST' && matchesApiPath(path, '/api/management/activity-types')) {
       const created: ActivityTypeRow = {
         id: 99,
         name: 'Q4 Product Launch Campaign',
@@ -435,20 +435,20 @@ export function createContractFetchMock(): typeof fetch {
         icon: 'e-learning',
         color: '#A01028',
         category_id: 1,
-        category: 'Promotions',
+        category: { id: 1, name: 'Promotions' },
         status: true,
         created_date: '2026-09-22T00:00:00Z',
       }
       return jsonResponse(created, 201)
     }
 
-    if (method === 'PATCH' && /^\/api\/management\/activity-types\/\d+\/status\/$/.test(path)) {
+    if (method === 'PATCH' && /^\/api\/management\/activity-types\/\d+\/status\/?$/.test(path)) {
       const activityId = Number(path.split('/')[4])
       const statusBody: ActivityTypeStatusPatchResponse = { id: activityId, status: false }
       return jsonResponse(statusBody)
     }
 
-    if (method === 'PATCH' && /^\/api\/management\/activity-types\/\d+\/$/.test(path)) {
+    if (method === 'PATCH' && /^\/api\/management\/activity-types\/\d+\/?$/.test(path)) {
       const activityId = Number(path.split('/')[4])
       const updated: ActivityTypeRow = {
         ...mockActivityTypesList.results[0],
@@ -458,12 +458,16 @@ export function createContractFetchMock(): typeof fetch {
       return jsonResponse(updated)
     }
 
-    if (method === 'DELETE' && /^\/api\/management\/activity-types\/\d+\/$/.test(path)) {
+    if (method === 'DELETE' && /^\/api\/management\/activity-types\/\d+\/?$/.test(path)) {
       return new Response(null, { status: 204 })
     }
 
     return jsonResponse({ detail: 'Not found.', code: 'not_found' }, 404)
   }
+}
+
+function matchesApiPath(pathname: string, expected: string): boolean {
+  return pathname === expected || pathname === `${expected}/`
 }
 
 function isManageUsersListPath(pathname: string): boolean {

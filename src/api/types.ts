@@ -289,16 +289,21 @@ export type CategoryStatusPatchResponse = {
   status: boolean
 }
 
+export type ActivityTypeCategory = {
+  id: number
+  name: string
+}
+
 export type ActivityTypeRow = {
   id: number
   name: string
-  description: string
-  icon: string
-  color: string
-  category_id: number
-  category: string
+  description: string | null
+  icon: string | null
+  color: string | null
+  category_id: number | null
+  category: ActivityTypeCategory | null
   status: boolean
-  created_date: string
+  created_date: string | null
 }
 
 export type ActivityTypesListResponse = {

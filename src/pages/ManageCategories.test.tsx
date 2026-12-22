@@ -304,7 +304,7 @@ describe('ManageCategories', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (init?.method === 'POST' && url.endsWith('/management/categories/')) {
+      if (init?.method === 'POST' && /\/management\/categories\/?$/.test(url)) {
         return jsonResponse(created, 201)
       }
       if (isCategoriesList(url)) {
@@ -363,7 +363,7 @@ describe('ManageCategories', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (init?.method === 'PATCH' && url.endsWith('/categories/1/')) {
+      if (init?.method === 'PATCH' && /\/categories\/1\/?$/.test(url)) {
         return jsonResponse({
           ...page1Rows[0],
           name: 'Promotions updated',
@@ -419,7 +419,7 @@ describe('ManageCategories', () => {
 
     fetchMock.mockImplementation(async (input, init) => {
       const url = String(input)
-      if (url.includes('/status/') && init?.method === 'PATCH') {
+      if (url.includes('/status') && init?.method === 'PATCH') {
         return jsonResponse({ id: 1, status: false })
       }
       if (isCategoriesList(url)) {

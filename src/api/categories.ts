@@ -22,7 +22,7 @@ export function buildCategoriesListPath(query: CategoriesListQuery = {}): string
     params.set('page', String(query.page))
   }
   const queryString = params.toString()
-  return queryString ? `/management/categories/?${queryString}` : '/management/categories/'
+  return queryString ? `/management/categories?${queryString}` : '/management/categories'
 }
 
 export async function fetchCategoriesList(
@@ -57,7 +57,7 @@ export async function createCategory(
   body: CategoryCreateBody,
   signal?: AbortSignal,
 ): Promise<CategoryRow> {
-  return apiRequest<CategoryRow>('/management/categories/', {
+  return apiRequest<CategoryRow>('/management/categories', {
     method: 'POST',
     body,
     signal,
@@ -69,7 +69,7 @@ export async function patchCategory(
   body: CategoryPatchBody,
   signal?: AbortSignal,
 ): Promise<CategoryRow> {
-  return apiRequest<CategoryRow>(`/management/categories/${categoryId}/`, {
+  return apiRequest<CategoryRow>(`/management/categories/${categoryId}`, {
     method: 'PATCH',
     body,
     signal,
@@ -81,7 +81,7 @@ export async function patchCategoryStatus(
   body: CategoryStatusPatchBody,
   signal?: AbortSignal,
 ): Promise<CategoryStatusPatchResponse> {
-  return apiRequest<CategoryStatusPatchResponse>(`/management/categories/${categoryId}/status/`, {
+  return apiRequest<CategoryStatusPatchResponse>(`/management/categories/${categoryId}/status`, {
     method: 'PATCH',
     body,
     signal,
@@ -89,7 +89,7 @@ export async function patchCategoryStatus(
 }
 
 export async function deleteCategory(categoryId: number, signal?: AbortSignal): Promise<void> {
-  await apiRequest<void>(`/management/categories/${categoryId}/`, {
+  await apiRequest<void>(`/management/categories/${categoryId}`, {
     method: 'DELETE',
     signal,
   })

@@ -71,6 +71,18 @@ function firstFieldMessage(error: ApiError, field: string): string | undefined {
   return error.fieldErrors?.[field]?.[0]
 }
 
+function activityCategoryChoice(
+  activity: ActivityTypeRow,
+): { id: number; name: string } | undefined {
+  if (activity.category) {
+    return { id: activity.category.id, name: activity.category.name }
+  }
+  if (activity.category_id) {
+    return { id: activity.category_id, name: '' }
+  }
+  return undefined
+}
+
 function mergeCategoryChoices(
   active: CategoryRow[],
   current?: { id: number; name: string },
@@ -386,17 +398,19 @@ export function ManageActivityTypes() {
                         <td>
                           <p className="mat-name">{activity.name}</p>
                         </td>
-                        <td>{activity.description}</td>
-                        <td>{activity.category}</td>
+                        <td>{activity.description ?? ''}</td>
+                        <td>{activity.category?.name ?? ''}</td>
                         <td>
-                          <div className="mat-color">
-                            <span
-                              className="mat-color__dot"
-                              style={{ background: activity.color }}
-                              aria-hidden
-                            />
-                            <span className="mat-color__code">{activity.color}</span>
-                          </div>
+                          {activity.color ? (
+                            <div className="mat-color">
+                              <span
+                                className="mat-color__dot"
+                                style={{ background: activity.color }}
+                                aria-hidden
+                              />
+                              <span className="mat-color__code">{activity.color}</span>
+                            </div>
+                          ) : null}
                         </td>
                         <td>
                           <ActivityStatusSwitch
@@ -405,7 +419,11 @@ export function ManageActivityTypes() {
                             onToggle={() => void handleStatusToggle(activity)}
                           />
                         </td>
-                        <td>{formatActivityCreatedDate(activity.created_date)}</td>
+                        <td>
+                          {activity.created_date
+                            ? formatActivityCreatedDate(activity.created_date)
+                            : ''}
+                        </td>
                         <td>
                           <div className="mat-actions">
                             <button
@@ -709,11 +727,11 @@ function EditActivityTypeDialog({
     formState: { errors },
   } = useAppForm(activityTypeFormSchema, {
     defaultValues: {
-      name: activity.name,
-      description: activity.description,
-      icon: activity.icon,
-      category_id: activity.category_id,
-      color: activity.color,
+      name: activity.name ?? '',
+      description: activity.description ?? '',
+      icon: activity.icon ?? ACTIVITY_TYPE_ICONS[0].id,
+      category_id: activity.category_id ?? activity.category?.id ?? 0,
+      color: activity.color ?? '#A01028',
       status: activity.status,
     },
     mode: 'onSubmit',
@@ -728,23 +746,19 @@ function EditActivityTypeDialog({
     const controller = new AbortController()
     void fetchAllActiveCategories(controller.signal)
       .then((rows) => {
-        setCategories(
-          mergeCategoryChoices(rows, { id: activity.category_id, name: activity.category }),
-        )
+        setCategories(mergeCategoryChoices(rows, activityCategoryChoice(activity)))
       })
       .catch((error: unknown) => {
         if (controller.signal.aborted) {
           return
         }
-        setCategories(
-          mergeCategoryChoices([], { id: activity.category_id, name: activity.category }),
-        )
+        setCategories(mergeCategoryChoices([], activityCategoryChoice(activity)))
         setCategoriesError(
           error instanceof ApiError ? error.message : 'Unable to load categories.',
         )
       })
     return () => controller.abort()
-  }, [activity.category, activity.category_id])
+  }, [activity])
 
   const onSubmit = async (values: ActivityTypeFormValues) => {
     setSubmitError(null)

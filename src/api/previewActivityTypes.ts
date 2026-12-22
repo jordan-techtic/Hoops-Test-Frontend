@@ -116,7 +116,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'e-learning',
     color: '#A21D35',
     category_id: 1,
-    category: 'Promotion',
+    category: { id: 1, name: 'Promotion' },
     status: true,
     created_date: '2026-09-10T00:00:00Z',
   },
@@ -127,7 +127,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'envelope',
     color: '#0083BA',
     category_id: 1,
-    category: 'Promotion',
+    category: { id: 1, name: 'Promotion' },
     status: true,
     created_date: '2026-09-12T00:00:00Z',
   },
@@ -138,7 +138,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'document',
     color: '#2A9D8F',
     category_id: 2,
-    category: 'Content',
+    category: { id: 2, name: 'Content' },
     status: false,
     created_date: '2026-09-14T00:00:00Z',
   },
@@ -149,7 +149,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'comment',
     color: '#F4A261',
     category_id: 3,
-    category: 'Focuses',
+    category: { id: 3, name: 'Focuses' },
     status: true,
     created_date: '2026-09-15T00:00:00Z',
   },
@@ -160,7 +160,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'megaphone',
     color: '#E76F51',
     category_id: 3,
-    category: 'Focuses',
+    category: { id: 3, name: 'Focuses' },
     status: true,
     created_date: '2026-09-18T00:00:00Z',
   },
@@ -171,7 +171,7 @@ const featuredActivityTypes: ActivityTypeRow[] = [
     icon: 'gamepad',
     color: '#E76F51',
     category_id: 2,
-    category: 'Content',
+    category: { id: 2, name: 'Content' },
     status: false,
     created_date: '2026-09-20T00:00:00Z',
   },
@@ -197,7 +197,7 @@ function extraActivityTypes(): ActivityTypeRow[] {
       icon: ICON_CYCLE[index % ICON_CYCLE.length],
       color: COLOR_CYCLE[index % COLOR_CYCLE.length],
       category_id: category.id,
-      category: category.name,
+      category: { id: category.id, name: category.name },
       status: id % 3 !== 0,
       created_date: `2026-09-${String(day).padStart(2, '0')}T00:00:00Z`,
     }
@@ -370,7 +370,7 @@ export function previewCreateActivityType(body: ActivityTypeCreateBody): Activit
     icon: body.icon.trim(),
     color: normalizeHexColor(body.color),
     category_id: category.id,
-    category: category.name,
+    category: { id: category.id, name: category.name },
     status: true,
     created_date: new Date().toISOString(),
   }
@@ -409,7 +409,7 @@ export function previewPatchActivityType(
       throwFieldErrors({ category_id: ['Category not found.'] })
     }
     activity.category_id = category.id
-    activity.category = category.name
+    activity.category = { id: category.id, name: category.name }
   }
   if (body.status !== undefined) {
     activity.status = body.status
