@@ -13,6 +13,10 @@ const FIELD_DISPLAY_NAMES: Record<string, string> = {
   end_date: 'End date',
   status: 'Status',
   file: 'File',
+  icon: 'Icon',
+  description: 'Description',
+  category_id: 'Category',
+  color: 'Color',
 }
 
 /**

@@ -111,6 +111,11 @@ describe('application routes', () => {
         { path: '/my-profile', heading: /^my profile$/i, auth: 'authenticated' },
         { path: '/manage-users', heading: /manage users/i, auth: 'authenticated' },
         { path: '/management/holidays', heading: /holiday management/i, auth: 'authenticated' },
+        {
+          path: '/management/activity-types',
+          heading: /manage activity type/i,
+          auth: 'authenticated',
+        },
         { path: '/calendar/week', heading: /week calendar/i, auth: 'authenticated' },
         { path: '/calendar/year', heading: /annual calendar/i, auth: 'authenticated' },
         { path: '/not-a-real-route', heading: /page not found/i, auth: 'unauthenticated' },
@@ -137,6 +142,11 @@ describe('application routes', () => {
     {
       path: '/management/holidays',
       heading: /holiday management/i,
+      auth: 'authenticated' as const,
+    },
+    {
+      path: '/management/activity-types',
+      heading: /manage activity type/i,
       auth: 'authenticated' as const,
     },
     {

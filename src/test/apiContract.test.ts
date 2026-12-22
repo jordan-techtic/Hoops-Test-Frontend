@@ -21,6 +21,14 @@ import {
   patchHolidayStatus,
 } from '../api/holidays'
 import {
+  createActivityType,
+  deleteActivityType,
+  fetchActivityTypesList,
+  patchActivityType,
+  patchActivityTypeStatus,
+} from '../api/activityTypes'
+import { fetchCategoriesList } from '../api/categories'
+import {
   changeMyPassword,
   fetchMyProfile,
   fetchPasswordLastUpdated,
@@ -209,6 +217,61 @@ describe('frontend API contract wiring', () => {
   it('DELETE /management/holidays/{id}/', async () => {
     await deleteHoliday(5)
     expect(lastFetchCall()?.[0]).toBe(`${API}/management/holidays/5/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
+  })
+
+  it('GET /management/activity-types/ with optional query params', async () => {
+    await fetchActivityTypesList({ search: 'Blog', page: 2 })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/?search=Blog&page=2`)
+  })
+
+  it('GET /management/categories/ with active_only', async () => {
+    await fetchCategoriesList({ active_only: true, page: 2 })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/categories/?active_only=true&page=2`)
+  })
+
+  it('POST /management/activity-types/', async () => {
+    await createActivityType({
+      name: 'Launch',
+      description: 'Notes',
+      icon: 'e-learning',
+      color: '#A01028',
+      category_id: 1,
+    })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'POST',
+      body: JSON.stringify({
+        name: 'Launch',
+        description: 'Notes',
+        icon: 'e-learning',
+        color: '#A01028',
+        category_id: 1,
+      }),
+    })
+  })
+
+  it('PATCH /management/activity-types/{id}/', async () => {
+    await patchActivityType(1, { name: 'Blog post updated', status: false })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/1/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ name: 'Blog post updated', status: false }),
+    })
+  })
+
+  it('PATCH /management/activity-types/{id}/status/', async () => {
+    await patchActivityTypeStatus(4, { status: false })
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/4/status/`)
+    expect(lastFetchCall()?.[1]).toMatchObject({
+      method: 'PATCH',
+      body: JSON.stringify({ status: false }),
+    })
+  })
+
+  it('DELETE /management/activity-types/{id}/', async () => {
+    await deleteActivityType(5)
+    expect(lastFetchCall()?.[0]).toBe(`${API}/management/activity-types/5/`)
     expect(lastFetchCall()?.[1]).toMatchObject({ method: 'DELETE' })
   })
 

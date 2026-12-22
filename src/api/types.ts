@@ -248,3 +248,74 @@ export type HolidayImportRowError = {
   field: string
   message: string
 }
+
+export type CategoryRow = {
+  id: number
+  name: string
+  description: string
+  status: boolean
+  created_date: string
+}
+
+export type CategoriesListResponse = {
+  results: CategoryRow[]
+  page: number
+  page_size: number
+  total: number
+}
+
+export type CategoriesListQuery = {
+  search?: string
+  page?: number
+  active_only?: boolean
+}
+
+export type ActivityTypeRow = {
+  id: number
+  name: string
+  description: string
+  icon: string
+  color: string
+  category_id: number
+  category: string
+  status: boolean
+  created_date: string
+}
+
+export type ActivityTypesListResponse = {
+  results: ActivityTypeRow[]
+  page: number
+  page_size: number
+  total: number
+}
+
+export type ActivityTypesListQuery = {
+  search?: string
+  page?: number
+}
+
+export type ActivityTypeCreateBody = {
+  name: string
+  description: string
+  icon: string
+  color: string
+  category_id: number
+}
+
+export type ActivityTypePatchBody = {
+  name?: string
+  description?: string
+  icon?: string
+  color?: string
+  category_id?: number
+  status?: boolean
+}
+
+export type ActivityTypeStatusPatchBody = {
+  status: boolean
+}
+
+export type ActivityTypeStatusPatchResponse = {
+  id: number
+  status: boolean
+}

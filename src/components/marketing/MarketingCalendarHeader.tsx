@@ -129,6 +129,14 @@ export function MarketingCalendarHeader({ avatarUrl }: MarketingCalendarHeaderPr
                     >
                       Holiday Management
                     </Link>
+                    <Link
+                      className="mc-header__menu-item"
+                      role="menuitem"
+                      to="/management/activity-types"
+                      onClick={() => setMenuOpen(false)}
+                    >
+                      Manage Activity Type
+                    </Link>
                   </>
                 ) : null}
                 <button

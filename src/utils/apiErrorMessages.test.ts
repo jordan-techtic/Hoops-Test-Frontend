@@ -27,4 +27,10 @@ describe('humanizeApiErrorMessage', () => {
       'Start date: Enter a valid date.',
     )
   })
+
+  it('labels activity type field errors', () => {
+    expect(humanizeApiErrorMessage('category_id: Category not found.')).toBe(
+      'Category: Category not found.',
+    )
+  })
 })
